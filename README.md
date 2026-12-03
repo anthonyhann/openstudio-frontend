@@ -1,6 +1,14 @@
+<div align="center">
+
 # OpenStudio desktop
 
-[![status: beta](https://img.shields.io/badge/status-beta-orange)](https://github.com/anthonyhann/openstudio-frontend) [![Electron](https://img.shields.io/badge/Electron-44-47848F)](package.json) [![React](https://img.shields.io/badge/React-19-149ECA)](package.json) [![license: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+**A human + Agent producer desk for script-to-publish video production.**
+
+[![status: beta](https://img.shields.io/badge/status-beta-orange)](https://github.com/anthonyhann/openstudio-frontend) [![verify](https://github.com/anthonyhann/openstudio-frontend/actions/workflows/verify.yml/badge.svg)](https://github.com/anthonyhann/openstudio-frontend/actions/workflows/verify.yml) [![Electron](https://img.shields.io/badge/Electron-44-47848F)](package.json) [![React](https://img.shields.io/badge/React-19-149ECA)](package.json) [![license: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+[Quickstart](#-quickstart) · [Backend engine](https://github.com/anthonyhann/openstudio-backend) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)
+
+</div>
 
 The Electron + React producer desk for OpenStudio. The renderer never touches project files directly; every mutation goes through the versioned local backend API.
 
@@ -11,6 +19,23 @@ The Electron + React producer desk for OpenStudio. The renderer never touches pr
 - Local engine: [anthonyhann/openstudio-backend](https://github.com/anthonyhann/openstudio-backend)
 - Community rules: [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - Security reports: [SECURITY.md](SECURITY.md)
+
+## 🚀 Quickstart
+
+Clone the two repositories side by side, build the local engine, then launch the desktop shell:
+
+```sh
+git clone https://github.com/anthonyhann/openstudio-backend.git
+git clone https://github.com/anthonyhann/openstudio-frontend.git
+cd openstudio-backend && npm ci && npm run build
+cd ../openstudio-frontend && npm ci && npm run build && npm run start:electron
+```
+
+Full requirements: Node.js 22.18+, Google Chrome, `ffmpeg` and `ffprobe`. Local Voicebox/Whisper runtimes are optional and installed separately with `npm run prepare:runtime`.
+
+**For AI agents:** paste this into your coding agent:
+
+> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-03.1` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
 
 ## Run in development
 
@@ -85,6 +110,10 @@ The center timeline carries picture, caption, cue, voice and music lanes. It hig
 
 The Cover workbench generates six platform candidates from five reusable skeletons: paper editorial, real-frame ledger, ink verdict, magazine index and vertical method card. The owner can edit the main copy as two lines, add an evidence source, switch the template, pick a base frame and inspect lint errors/warnings before G7. Agent activity can suggest a cover, but only the owner can select the main/platform covers and sign G7/G8.
 
+![OpenStudio paper-editorial cover: one judgment, one anchor, one accent](docs/cover-paper-16x9.jpg)
+
+> Cover node example: deterministic HTML/CSS type, evidence provenance, safe-area checks and owner-only selection.
+
 The right rail carries the stage workbench and the Agent/candidate channel. A candidate film can be opened in the main monitor without overwriting the main cut.
 
 The Agent channel supports an OpenAI-compatible local or remote model: save base URL/model/key, add optional director instructions, optionally allow exact-coverage re-segmentation, generate a validated storyboard candidate, inspect the run/repair evidence, preview it in the monitor, then accept or reject it manually. The Agent cannot change locked shots, resegment after audio attachment, accept its own candidate, sign off, select a cover or publish.
@@ -114,9 +143,20 @@ Models and Voicebox profiles live under Electron userData (`voicebox/` and `asr-
 - Local clone reference audio, Voicebox profiles and model caches stay under the app userData directory.
 - Missing Voicebox, missing TTS model, missing ASR binary/model, corrupt ASR model and CER failure are explicit errors; none falls back to a cloud voice or a fake `asrCer:0`.
 
+## ⚠️ When not to use it
+
+- Windows/Linux packaging is not ready; this beta targets macOS Apple Silicon.
+- It is not a cloud collaboration product or a remote rendering service.
+- It does not auto-upload to platforms; publishing stays a manual owner action.
+- It does not replace fact-checking or final editorial judgement. The gates expose evidence; the owner still signs.
+
 ## Remaining boundaries
 
 The reference workbench, preset-level motion replay, per-shot candidate comparison and Owner-bound fidelity gate are implemented. The built-in Agent supports validated treatment and exact-coverage re-segmentation, and Motion.md can be imported read-only into Native candidates. OpenMotion runtime, template retrieval/code generation, Motion.md recreation, multi-aspect reflow and automatic upload remain later phases.
+
+## 🙋 Who builds it
+
+Built in public by [Anthony Han (@anthonyhann)](https://github.com/anthonyhann), alongside the local engine and agent tooling. If you build with it, open an issue or share the run — real production evidence is more useful than a feature list.
 
 ## Security
 
