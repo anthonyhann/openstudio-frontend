@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+coverage/
+tmp/
+release/
+build/OpenStudio.iconset/
+vendor/.cache/
+vendor/voicebox/
+vendor/asr/
+
+# Local secrets, signing material and machine state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.mobileprovision
+*.cer
+*.crt
+voices.json

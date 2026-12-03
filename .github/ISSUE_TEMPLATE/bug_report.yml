@@ -1,0 +1,50 @@
+name: Bug report
+description: Report a reproducible OpenStudio desktop problem
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include API keys, provider tokens, voice profiles, voice samples,
+        project media, signing identities, or other private data. Security
+        vulnerabilities must follow SECURITY.md instead of this form.
+  - type: input
+    id: version
+    attributes:
+      label: Version / contract
+      description: App version and API contractVersion if available.
+      placeholder: "0.1.0 / 2026-12-03.1"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: macOS version, Apple Silicon model, Chrome/FFmpeg versions.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Minimal steps from launch to failure.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted logs or screenshots
+      description: Remove secrets, personal paths, voice samples, and user media.

@@ -1,0 +1,39 @@
+name: Feature request
+description: Propose a scoped OpenStudio desktop capability
+title: "[feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What production workflow is blocked or unclear?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Describe the smallest useful UI or interaction change and acceptance criteria.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - project switcher / operations
+        - script / storyboard
+        - voice / review
+        - cover workbench
+        - prediction / publish package
+        - diagnostics / runtime
+        - accessibility / visual design
+        - documentation
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Security and compatibility risks
+      description: Note token handling, local file access, owner permissions, or API contract impacts.

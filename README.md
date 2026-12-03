@@ -1,0 +1,130 @@
+# OpenStudio desktop
+
+[![status: beta](https://img.shields.io/badge/status-beta-orange)](https://github.com/anthonyhann/openstudio-frontend) [![Electron](https://img.shields.io/badge/Electron-44-47848F)](package.json) [![React](https://img.shields.io/badge/React-19-149ECA)](package.json) [![license: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+The Electron + React producer desk for OpenStudio. The renderer never touches project files directly; every mutation goes through the versioned local backend API.
+
+> **Status:** beta, macOS Apple Silicon first. Human signoff and manual publishing remain intentional product boundaries.
+
+## Related repositories
+
+- Local engine: [anthonyhann/openstudio-backend](https://github.com/anthonyhann/openstudio-backend)
+- Community rules: [CONTRIBUTING.md](CONTRIBUTING.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- Security reports: [SECURITY.md](SECURITY.md)
+
+## Run in development
+
+```sh
+npm install
+npm run dev
+```
+
+The web UI defaults to `http://127.0.0.1:4317/api/v1` with `dev-local-token`. Override with `VITE_OPENSTUDIO_API` and `VITE_OPENSTUDIO_TOKEN`.
+
+To start the Electron shell with the sibling backend:
+
+```sh
+OPENSTUDIO_DEV_URL=http://127.0.0.1:5174 npm run electron
+```
+
+Without `OPENSTUDIO_DEV_URL`, Electron loads `dist/index.html`. The main process starts an isolated backend sidecar, injects its random token through the preload bridge, and stops the sidecar on exit or when the parent process disappears.
+
+Set `OPENSTUDIO_USER_DATA_DIR` to isolate Electron settings and log files during development or packaged smoke tests.
+
+## Build and package
+
+```sh
+npm run typecheck
+npm run build
+npm run prepare:runtime
+npm run package:mac
+```
+
+`prepare:runtime` downloads and verifies the pinned Voicebox v0.6.1 macOS arm64 server and builds whisper.cpp v1.9.6 as a static macOS 13+ binary into `vendor/`. A fresh clone must run the prepare command once; the large binaries are intentionally not committed.
+
+`package:mac` builds `release/OpenStudio.app`. The app bundle contains:
+
+- Vite renderer build.
+- Electron main/preload.
+- A bundled backend `server.mjs` plus the five cover-capability templates and lint rules.
+- `playwright-core` and backend third-party notices.
+- The OpenFilm voice catalog when it exists at the expected local source path.
+- `Resources/voicebox/voicebox-server` (pinned, MIT, unmodified) and its license/version metadata.
+- `Resources/asr/whisper-cli` (pinned static whisper.cpp build) and its license/version metadata.
+
+The bundled backend runs through Electron's `ELECTRON_RUN_AS_NODE`, so the packaged app does not need a system Node installation. It still depends on Google Chrome, `ffmpeg` and `ffprobe` on the machine. The Voicebox server and Whisper CLI are bundled; models are downloaded on first use with explicit consent.
+
+GA distribution uses:
+
+```sh
+OPENSTUDIO_SIGN_IDENTITY="Developer ID Application: …" \
+OPENSTUDIO_NOTARY_PROFILE="openstudio-notary" \
+npm run package:ga
+```
+
+`package:ga` refuses to build without a Developer ID identity and notary profile, enables hardened runtime, submits to `notarytool`, staples the ticket and validates it. See `RELEASE.md`.
+
+## Producer desk
+
+The workspace follows the production order:
+
+1. Script freeze.
+2. ShotSpec v1 structure, with an optional built-in Agent storyboard candidate or Motion.md template candidate.
+3. Voice / provider selection with local audio preview, Voicebox clone creation, local TTS model download, local ASR/CER, re-runnable ASR verification and human approval.
+4. Shot look/layout/copy editing and native template family.
+5. Human still review, preview, final render and G0–G8.
+6. Cover candidates across five deterministic templates, multiline main-copy/evidence editing, lint warnings, frame selection and platform mapping.
+7. Cheat-on-content rubric scoring and immutable blind prediction.
+8. Current-version preflight, publish package and manual publish registration with T+3 reminder.
+
+The producer desk now accepts 16:9, 9:16 and 1:1 projects. Custom-film projects render their own `film.html` while the same timeline, gates, covers and evidence remain in the project container. The custom `noir-longform` driver supports E01-family dark/orange 16:9 explainers, image panels, card systems, kinetic line graphs, WeChat-style prediction cards, per-shot captions, a music bed and delayed SFX.
+
+The optional `参考片` workspace imports a 9:16 source, runs local structure analysis, shows the reference shot strip, OCR boxes and measured motion/transition profile, compares each reference beat with a paused candidate frame, and exposes native Look/motion capacity and mapping details. It also runs the machine fidelity gate, shows per-shot structural and motion evidence in the `保真度` tab, binds an Owner statement to the exact candidate/plan/revision, and keeps candidate acceptance disabled until that signoff exists.
+
+The center timeline carries picture, caption, cue, voice and music lanes. It highlights the current shot and caption cue from the same frame clock as the monitor, and clicking a shot, cue or empty timeline position seeks the preview. For E01-family projects the timeline shows 34 macro shots plus all 75 narration cues.
+
+The Cover workbench generates six platform candidates from five reusable skeletons: paper editorial, real-frame ledger, ink verdict, magazine index and vertical method card. The owner can edit the main copy as two lines, add an evidence source, switch the template, pick a base frame and inspect lint errors/warnings before G7. Agent activity can suggest a cover, but only the owner can select the main/platform covers and sign G7/G8.
+
+The right rail carries the stage workbench and the Agent/candidate channel. A candidate film can be opened in the main monitor without overwriting the main cut.
+
+The Agent channel supports an OpenAI-compatible local or remote model: save base URL/model/key, add optional director instructions, optionally allow exact-coverage re-segmentation, generate a validated storyboard candidate, inspect the run/repair evidence, preview it in the monitor, then accept or reject it manually. The Agent cannot change locked shots, resegment after audio attachment, accept its own candidate, sign off, select a cover or publish.
+
+The Storyboard workbench can also inspect a local `.md` Motion.md template, show its timing/motion/color evidence, save it into the local content-addressed template library, reuse it later by ID, and prepare a visual `template` candidate without changing the script or shot timing. OpenMotion is mapped through Native film; its runtime is not embedded, and MotionGit packages remain blocked until an official helper adapter is available.
+
+The topbar `诊断` panel reports app/contract version, Chrome/FFmpeg/FFprobe availability, bundled Voicebox/Whisper state, downloaded model state, Agent and voice configuration, local paths, active task state and actionable warnings without exposing keys. Main, backend and Voicebox logs are written under Electron userData and can be revealed from the same panel.
+
+## Local voice setup
+
+The voice panel is intentionally a closed loop:
+
+1. Wait for `Voicebox` to show ready (first launch can take 20–60 seconds while the PyInstaller runtime starts).
+2. Download `Qwen3-TTS 0.6B` after checking the consent box.
+3. Download `Whisper small q5_1` after checking its consent box. The backend verifies its SHA256 before enabling ASR.
+4. Create a local clone with a 10–30 second clean reference clip and its exact transcript. The sample stays in local Voicebox data.
+5. Generate a take. The take stores ASR word timings, CER and coverage; approval is disabled until ASR passes.
+
+Models and Voicebox profiles live under Electron userData (`voicebox/` and `asr-models/`) and are not written into the project or Git. To use a Hugging Face mirror in mainland China, launch with `OPENSTUDIO_HF_ENDPOINT=https://hf-mirror.com`; the app verifies ASR model bytes and passes the endpoint only to the local Voicebox child.
+
+## Safety and versioning
+
+- The renderer rejects an API whose `contractVersion` does not match `2026-12-03.1`.
+- Provider keys are stored by the backend, never in the renderer or project files.
+- The packaged page uses a local-only CSP.
+- External Agents get the backend MCP surface, not owner signoff, cover selection or publish controls.
+- Local clone reference audio, Voicebox profiles and model caches stay under the app userData directory.
+- Missing Voicebox, missing TTS model, missing ASR binary/model, corrupt ASR model and CER failure are explicit errors; none falls back to a cloud voice or a fake `asrCer:0`.
+
+## Remaining boundaries
+
+The reference workbench, preset-level motion replay, per-shot candidate comparison and Owner-bound fidelity gate are implemented. The built-in Agent supports validated treatment and exact-coverage re-segmentation, and Motion.md can be imported read-only into Native candidates. OpenMotion runtime, template retrieval/code generation, Motion.md recreation, multi-aspect reflow and automatic upload remain later phases.
+
+## Security
+
+- The renderer is sandboxed and isolated from Node.js; privileged operations stay in the Electron preload bridge.
+- The app receives a per-launch local backend token and no provider secrets.
+- Local project data, voice profiles, and model caches stay in Electron userData.
+- Report vulnerabilities privately through [SECURITY.md](SECURITY.md).
+
+## License
+
+MIT. See [LICENSE](LICENSE).
