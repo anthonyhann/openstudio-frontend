@@ -4393,6 +4393,7 @@ function AgentPanel({
   const [instructions, setInstructions] = React.useState('');
   const [resegment, setResegment] = React.useState(false);
   const [showSettings, setShowSettings] = React.useState(false);
+  const [ranking, setRanking] = React.useState<TemplateRankingReport | null>(null);
   React.useEffect(() => setDraft(snapshot.script), [snapshot.script]);
   React.useEffect(() => {
     let cancelled = false;
@@ -4411,6 +4412,18 @@ function AgentPanel({
       cancelled = true;
     };
   }, [snapshot.manifest.id]);
+  React.useEffect(() => {
+    let cancelled = false;
+    void api
+      .templateRecommendations(snapshot.manifest.id, 'auto')
+      .then((next) => {
+        if (!cancelled) setRanking(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [snapshot.manifest.id, snapshot.manifest.currentRevision]);
   const candidate = snapshot.candidates.find((item) => item.status === 'ready' || item.status === 'conflict');
   const latestRun = runs[0];
   const resegmentBlocked = resegment && (
@@ -4470,6 +4483,18 @@ function AgentPanel({
                   : '模型未配置'
                 : '读取 Agent 配置…'}
             </div>
+            <div>
+              <span className={`live-dot ${ranking?.eligible.length ? '' : 'idle'}`} />
+              {ranking
+                ? `模板排序：${ranking.eligible[0]?.name ?? '无可用模板'}${ranking.eligible[0] ? ` · ${ranking.eligible[0].score}` : ''} · ${ranking.eligible.length} 可用 / ${ranking.blocked.length} 阻断`
+                : '读取模板排序…'}
+            </div>
+            {snapshot.reference.structure ? (
+              <div>
+                <span className="live-dot" />
+                参考结构：{snapshot.reference.structure.status} · {(snapshot.reference.structure.summary.meanScore * 100).toFixed(0)}
+              </div>
+            ) : null}
             <div><span className="live-dot" /> 外部 Agent 通过 MCP 接入；没有签位、定封面和发布权限</div>
             {snapshot.candidates.length ? (
               <div><span className="live-dot" /> {snapshot.candidates.length} 个候选版本</div>
@@ -4543,8 +4568,11 @@ function AgentPanel({
             </span>
           </label>
           <button className="primary" disabled={Boolean(busy) || !canGenerate} onClick={() => void generateStoryboard()}>
-            Agent 生成分镜候选
+            Agent 生成分镜候选 · 含模板/容量
           </button>
+          <small className="agent-hint">
+            Agent 会读取模板排序、逐镜容量和参考结构报告；屏幕文案超容量时会先被打回修复。
+          </small>
           {config && !config.configured ? (
             <small className="agent-hint">先保存模型设置；Agent 不会回退到假数据。</small>
           ) : null}
