@@ -23,3 +23,31 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run typecheck
       - run: npm run build
+
+  smoke:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout frontend
+        uses: actions/checkout@v7
+        with:
+          path: openstudio-frontend
+      - name: Checkout backend
+        uses: actions/checkout@v7
+        with:
+          repository: anthonyhann/openstudio-backend
+          path: openstudio-backend
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.18.0
+          cache: npm
+          cache-dependency-path: |
+            openstudio-frontend/package-lock.json
+            openstudio-backend/package-lock.json
+      - run: brew install ffmpeg
+      - run: npm ci
+        working-directory: openstudio-frontend
+      - run: npm ci
+        working-directory: openstudio-backend
+      - run: npm run test:smoke
+        working-directory: openstudio-frontend
