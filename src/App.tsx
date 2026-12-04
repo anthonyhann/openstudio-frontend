@@ -1840,14 +1840,6 @@ function StoryboardPanel({
         ...ranking.blocked.slice(0, 2),
       ]
     : [];
-  const applyRankingLook = (item: TemplateRankingReport['eligible'][number]) => {
-    if (!item.look) return;
-    setLook(item.look);
-    if (item.look === 'paper') setAccent('#d8562a');
-    else if (item.look === 'terminal') setAccent('#5eead4');
-    else if (item.look === 'editorial') setAccent('#ffb34d');
-    else setAccent('#ff7a45');
-  };
   const saveShot = () => {
     const timeline = {
       ...snapshot.timeline,
@@ -1930,6 +1922,18 @@ function StoryboardPanel({
         setTemplateLibraryMessage('');
       },
     );
+  const applyRankingRecommendation = (item: TemplateRankingReport['eligible'][number]) => {
+    if (item.look) {
+      setLook(item.look);
+      if (item.look === 'paper') setAccent('#d8562a');
+      else if (item.look === 'terminal') setAccent('#5eead4');
+      else if (item.look === 'editorial') setAccent('#ffb34d');
+      else setAccent('#ff7a45');
+    }
+    if (item.templateId.startsWith('openmotion:om-')) {
+      void inspectLibraryTemplate(item.templateId);
+    }
+  };
   const saveMotionTemplate = () => {
     if (!motionDoc) return;
     return work(
@@ -2026,8 +2030,8 @@ function StoryboardPanel({
             {recommended ? (
               <button
                 className="ranking-top"
-                disabled={!recommended.look}
-                onClick={() => applyRankingLook(recommended)}
+                disabled={!recommended.look && !recommended.templateId.startsWith('openmotion:om-')}
+                onClick={() => applyRankingRecommendation(recommended)}
               >
                 <span className="ranking-top-rank">#1</span>
                 <span>
@@ -2044,9 +2048,9 @@ function StoryboardPanel({
                 <button
                   key={item.templateId}
                   className={`ranking-chip ${item.status === 'blocked' ? 'blocked' : ''} ${item.look === look ? 'selected' : ''}`}
-                  disabled={!item.look}
+                  disabled={!item.look && !item.templateId.startsWith('openmotion:om-')}
                   title={item.issues.map((issue) => issue.message).join('；')}
-                  onClick={() => applyRankingLook(item)}
+                  onClick={() => applyRankingRecommendation(item)}
                 >
                   {item.rank ? `#${item.rank} ` : ''}{item.name} · {item.score}
                 </button>
