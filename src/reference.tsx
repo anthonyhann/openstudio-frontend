@@ -331,6 +331,9 @@ export function ReferencePanel({
                 <span><b>{structure.summary.overflowShots}</b><small>overflow</small></span>
                 <span><b>{(structure.summary.meanScore * 100).toFixed(0)}</b><small>score</small></span>
               </div>
+              {structure.projectRevision !== snapshot.manifest.currentRevision ? (
+                <small className="warn-text">结构报告绑定旧 revision；请重新生成复刻候选。</small>
+              ) : null}
               {structure.findings.slice(0, 3).map((finding) => (
                 <small key={finding}>{finding}</small>
               ))}
@@ -614,6 +617,9 @@ export function ReferenceWorkbench({
                 <span className="section-label">REFERENCE → SHOTSPEC</span>
                 <b>{structure.status.toUpperCase()}</b>
                 <small>{structure.projectRevision.slice(0, 12)} · {structure.planSha256.slice(0, 12)}</small>
+                {structure.projectRevision !== snapshot.manifest.currentRevision ? (
+                  <small className="warn-text">旧 revision · 需重新生成复刻候选</small>
+                ) : null}
               </div>
               <div className="ref-structure-summary-metrics">
                 <span><small>MEAN</small><b>{(structure.summary.meanScore * 100).toFixed(0)}</b></span>
