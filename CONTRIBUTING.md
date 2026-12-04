@@ -23,6 +23,14 @@ npm run typecheck
 npm run build
 ```
 
+With the backend repository checked out beside this one, regenerate the typed
+client contract and run the real-stack smoke:
+
+```sh
+npm run contract:generate
+npm run test:smoke
+```
+
 For the full desktop loop, run the sibling backend and then:
 
 ```sh
@@ -43,7 +51,8 @@ npm run package:mac
 - Project data, renders, release bundles, or user media.
 - Machine-local absolute paths and personal documents.
 - `node_modules/`, `dist/`, `release/`, `vendor/voicebox/`, `vendor/asr/`,
-  logs, and generated icon sets.
+  logs, and generated icon sets. `src/api/generated/openapi.d.ts` is the
+  intentional, reviewed client contract snapshot and must be committed.
 
 Use `.env.example` for variable names only. Redact secrets from logs and bug
 reports.
@@ -57,13 +66,15 @@ reports.
 - Cover editing must preserve deterministic HTML/CSS text rendering, safe-area
   checks, evidence provenance, and G7/G8 ownership boundaries.
 - Add tests for changed behavior. Synchronize contract changes with the backend
-  repository and bump the shared contract version when required.
+  repository, regenerate `src/api/generated/openapi.d.ts`, and bump the shared
+  contract version when required.
 
 ## Pull requests
 
 1. Open an issue for behavior changes or UI architecture changes.
 2. Create a focused branch.
-3. Run `npm run typecheck` and `npm run build`.
+3. Run `npm run typecheck`, `npm run build`, and `npm run test:smoke` when
+   the change touches the API, preview, voice or cover flow.
 4. Describe the change, screenshots for UI work, security impact, and any backend
    contract change.
 5. Do not commit generated artifacts or secrets.
