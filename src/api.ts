@@ -824,6 +824,8 @@ export type Diagnostics = {
       startedAt?: string;
       endedAt?: string;
       error?: string;
+      retryable?: boolean;
+      retriedAt?: string;
     }>;
   };
   warnings: string[];
@@ -933,7 +935,7 @@ export const API_TOKEN =
   (import.meta.env.VITE_OPENSTUDIO_TOKEN as string | undefined) ??
   'dev-local-token';
 export const PLATFORM = native?.platform ?? 'web';
-export const EXPECTED_CONTRACT_VERSION = '2026-12-04.1';
+export const EXPECTED_CONTRACT_VERSION = '2026-12-04.2';
 
 export function mediaUrl(relative: string) {
   const base = API_BASE.replace(/\/api\/v1$/, '');
@@ -1011,6 +1013,11 @@ export const api = {
   health: () =>
     request<{ ok: boolean; contractVersion: string; voiceProviders: string[]; features: string[] }>('/health'),
   diagnostics: () => request<Diagnostics>('/diagnostics'),
+  retryTask: (taskId: string) =>
+    request<{ retriedTaskId: string; response: unknown }>(
+      `/tasks/${encodeURIComponent(taskId)}/retry`,
+      json({}),
+    ),
   listProjects: () => request<{ projects: ProjectSummary[] }>('/projects'),
   createProject: (input: { title: string; script?: string }) =>
     request<Snapshot>('/projects', json(input)),

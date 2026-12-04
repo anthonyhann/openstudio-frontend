@@ -453,6 +453,11 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .diagnostics-warning.good { border: 1px solid rgba(94,234,212,.2); background: rgba(94,234,212,.035); color: var(--mint); }
 .diagnostics-section { display: grid; gap: 5px; }
 .diagnostics-tool-row { display: grid; grid-template-columns: auto 108px minmax(0, 1fr); align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 7px; background: rgba(255,255,255,.012); }
+.diagnostics-task-list { display: grid; gap: 6px; }
+.diagnostics-task-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 9px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.012); }
+.diagnostics-task-copy { display: grid; gap: 2px; min-width: 0; }
+.diagnostics-task-copy b { font-size: 9px; font-weight: 550; }
+.diagnostics-task-copy small { color: var(--faint); font-size: 8px; line-height: 1.45; overflow-wrap: anywhere; }
 .diagnostics-tool-row > span:nth-child(2) { font-size: 9px; color: var(--muted); }
 .diagnostics-tool-row code { font-size: 8px; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .diagnostics-paths { display: grid; gap: 5px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.012); }

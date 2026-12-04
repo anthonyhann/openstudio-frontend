@@ -709,15 +709,28 @@ export function App() {
           <button onClick={() => setError('')}>×</button>
         </div>
       ) : null}
-      {showDiagnostics ? <DiagnosticsModal onClose={() => setShowDiagnostics(false)} /> : null}
+      {showDiagnostics ? (
+        <DiagnosticsModal
+          onClose={() => setShowDiagnostics(false)}
+          onChanged={() => void refresh(snapshot.manifest.id).catch(() => undefined)}
+        />
+      ) : null}
     </div>
   );
 }
 
-function DiagnosticsModal({ onClose }: { onClose: () => void }) {
+function DiagnosticsModal({
+  onClose,
+  onChanged,
+}: {
+  onClose: () => void;
+  onChanged?: () => void;
+}) {
   const [data, setData] = React.useState<Diagnostics | null>(null);
   const [error, setError] = React.useState('');
   const [copied, setCopied] = React.useState(false);
+  const [retrying, setRetrying] = React.useState('');
+  const [retryFlash, setRetryFlash] = React.useState('');
   const load = React.useCallback(async () => {
     setError('');
     try {
@@ -743,6 +756,25 @@ function DiagnosticsModal({ onClose }: { onClose: () => void }) {
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1600);
   };
+  const retryTask = async (id: string) => {
+    setRetrying(id);
+    setError('');
+    setRetryFlash('');
+    try {
+      await api.retryTask(id);
+      setRetryFlash('任务已重新执行；结果会出现在活动流或对应阶段。');
+      await load();
+      onChanged?.();
+    } catch (reason) {
+      setError(errorMessage(reason));
+      await load();
+    } finally {
+      setRetrying('');
+    }
+  };
+  const attentionTasks = (data?.tasks.recent ?? []).filter(
+    (task) => task.state === 'interrupted' || task.state === 'failed',
+  );
   return (
     <div className="diagnostics-backdrop" onClick={onClose}>
       <section className="diagnostics-modal" onClick={(event) => event.stopPropagation()}>
@@ -769,7 +801,43 @@ function DiagnosticsModal({ onClose }: { onClose: () => void }) {
             </div>
             {data.tasks.recovered ? (
               <div className="diagnostics-warning warning">
-                {data.tasks.recovered} 个后台任务在后端重启前未完成，已标记为中断；请重新触发对应步骤。
+                {data.tasks.recovered} 个后台任务在后端重启前未完成，已标记为中断。可重放的任务会出现在下方。
+              </div>
+            ) : null}
+            {retryFlash ? <div className="diagnostics-warning good">{retryFlash}</div> : null}
+            {attentionTasks.length ? (
+              <div className="diagnostics-section">
+                <span className="section-label">TASK RECOVERY</span>
+                <div className="diagnostics-task-list">
+                  {attentionTasks.map((task) => (
+                    <div className="diagnostics-task-row" key={task.id}>
+                      <span className={`chip ${task.state === 'failed' ? 'bad' : 'warn'}`}>
+                        {task.state}
+                      </span>
+                      <div className="diagnostics-task-copy">
+                        <b>{task.label}</b>
+                        <small>
+                          {task.error ||
+                            (task.retryable
+                              ? '中断前已保存可重放请求。'
+                              : '没有可重放请求，请回到对应阶段重新触发。')}
+                          {task.retriedAt ? ' · 已重试' : ''}
+                        </small>
+                      </div>
+                      {task.retryable ? (
+                        <button
+                          className="ghost tiny"
+                          disabled={Boolean(retrying)}
+                          onClick={() => void retryTask(task.id)}
+                        >
+                          {retrying === task.id ? '重试中…' : '重试'}
+                        </button>
+                      ) : (
+                        <span className="chip muted">手动</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : null}
             <div className="diagnostics-section">
