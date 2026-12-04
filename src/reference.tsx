@@ -57,9 +57,13 @@ export function ReferencePanel({
 }) {
   const { source, analysis, plan } = snapshot.reference;
   const fidelity = snapshot.reference.fidelity;
+  const structure = snapshot.reference.structure;
   const candidate = snapshot.candidates.find((item) => item.id === plan?.candidateId);
   const selectedShot = analysis?.shots.find((shot) => shot.id === selectedReferenceId) ?? analysis?.shots[0];
   const mapping = selectedShot ? mappingFor(plan, selectedShot.id) : null;
+  const mappingStructure = mapping
+    ? structure?.shots.find((shot) => shot.targetShotId === mapping.targetShotId) ?? null
+    : null;
   const acceptedCurrent = Boolean(
     candidate?.status === 'accepted' &&
       candidate.acceptedRevision === snapshot.manifest.currentRevision,
@@ -251,6 +255,22 @@ export function ReferencePanel({
                       预计需要 {mapping.capacity.estimatedSeconds.toFixed(2)}s，当前只分配 {mapping.target.duration.toFixed(2)}s
                     </small>
                   ) : null}
+                  {mappingStructure ? (
+                    <div className={`ref-structure-inline ${mappingStructure.structure.status}`}>
+                      <span className={`chip ${mappingStructure.structure.status === 'match' ? 'good' : mappingStructure.structure.status === 'conflict' ? 'bad' : 'warn'}`}>
+                        {mappingStructure.structure.status}
+                      </span>
+                      <b>{(mappingStructure.structure.score * 100).toFixed(0)}</b>
+                      <small>
+                        时长 {(mappingStructure.timing.ratio * 100).toFixed(0)}% · 版式 {mappingStructure.structure.expectedLayout} → {mappingStructure.target.layout}
+                      </small>
+                      {mappingStructure.issues.slice(0, 2).map((issue) => (
+                        <small key={`${issue.code}-${issue.message}`} className={issue.severity === 'error' ? 'bad-text' : 'warn-text'}>
+                          {issue.message}
+                        </small>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               ) : (
                 <div className="ref-empty-line">这个镜头还没有进入复刻计划。</div>
@@ -275,6 +295,26 @@ export function ReferencePanel({
             <div className="ref-warnings">
               <span className="section-label">WARNINGS</span>
               {plan.warnings.map((warning) => <p key={warning}>{warning}</p>)}
+            </div>
+          ) : null}
+          {structure ? (
+            <div className="ref-structure-panel">
+              <div className="ref-panel-title">
+                <span className="section-label">STRUCTURE MATCH</span>
+                <span className={`chip ${structure.status === 'pass' ? 'good' : structure.status === 'fail' ? 'bad' : 'warn'}`}>
+                  {structure.status}
+                </span>
+              </div>
+              <div className="ref-structure-metrics">
+                <span><b>{structure.summary.matched}</b><small>match</small></span>
+                <span><b>{structure.summary.review}</b><small>review</small></span>
+                <span><b>{structure.summary.conflict}</b><small>conflict</small></span>
+                <span><b>{structure.summary.overflowShots}</b><small>overflow</small></span>
+                <span><b>{(structure.summary.meanScore * 100).toFixed(0)}</b><small>score</small></span>
+              </div>
+              {structure.findings.slice(0, 3).map((finding) => (
+                <small key={finding}>{finding}</small>
+              ))}
             </div>
           ) : null}
           {plan ? (
@@ -381,8 +421,8 @@ export function ReferenceWorkbench({
   selectedReferenceId: string;
   onSelectReference: (id: string) => void;
 }) {
-  const { source, analysis, plan, fidelity } = snapshot.reference;
-  const [mode, setMode] = React.useState<'compare' | 'source' | 'contact' | 'fidelity'>('compare');
+  const { source, analysis, plan, fidelity, structure } = snapshot.reference;
+  const [mode, setMode] = React.useState<'compare' | 'source' | 'contact' | 'structure' | 'fidelity'>('compare');
   const [showBoxes, setShowBoxes] = React.useState(true);
   const selectedShot = analysis?.shots.find((shot) => shot.id === selectedReferenceId) ?? analysis?.shots[0];
   const mapping = selectedShot ? mappingFor(plan, selectedShot.id) : null;
@@ -438,6 +478,7 @@ export function ReferenceWorkbench({
         </div>
         <div className="ref-view-tabs">
           <button className={mode === 'compare' ? 'active' : ''} onClick={() => setMode('compare')}>帧对比</button>
+          <button className={mode === 'structure' ? 'active' : ''} onClick={() => setMode('structure')}>结构匹配</button>
           <button className={mode === 'fidelity' ? 'active' : ''} onClick={() => setMode('fidelity')}>保真度</button>
           <button className={mode === 'source' ? 'active' : ''} onClick={() => setMode('source')}>原片</button>
           <button className={mode === 'contact' ? 'active' : ''} onClick={() => setMode('contact')}>联系表</button>
@@ -545,6 +586,60 @@ export function ReferenceWorkbench({
         <div className="ref-contact-sheet">
           <img src={projectMedia(snapshot, analysis.contactSheet)} alt="Reference contact sheet" />
         </div>
+      ) : null}
+      {mode === 'structure' ? (
+        structure ? (
+          <div className="ref-structure-view">
+            <div className="ref-structure-summary">
+              <div>
+                <span className="section-label">REFERENCE → SHOTSPEC</span>
+                <b>{structure.status.toUpperCase()}</b>
+                <small>{structure.projectRevision.slice(0, 12)} · {structure.planSha256.slice(0, 12)}</small>
+              </div>
+              <div className="ref-structure-summary-metrics">
+                <span><small>MEAN</small><b>{(structure.summary.meanScore * 100).toFixed(0)}</b></span>
+                <span><small>MOTION</small><b>{(structure.summary.motionMatchRate * 100).toFixed(0)}%</b></span>
+                <span><small>LAYOUT</small><b>{(structure.summary.layoutMatchRate * 100).toFixed(0)}%</b></span>
+                <span><small>OVERFLOW</small><b>{structure.summary.overflowShots}</b></span>
+              </div>
+            </div>
+            <div className="ref-structure-rows">
+              {structure.shots.map((shot) => (
+                <button
+                  key={shot.targetShotId}
+                  className={`ref-structure-row ${shot.structure.status}`}
+                  onClick={() => onSelectReference(shot.referenceShotIds[0]!)}
+                >
+                  <span className={`chip ${shot.structure.status === 'match' ? 'good' : shot.structure.status === 'conflict' ? 'bad' : 'warn'}`}>
+                    {shot.structure.status}
+                  </span>
+                  <b>{shot.targetShotId}</b>
+                  <strong>{(shot.structure.score * 100).toFixed(0)}</strong>
+                  <small>
+                    {shot.referenceShotIds.join('+')} → {shot.target.layout} · 时长 {(shot.timing.ratio * 100).toFixed(0)}% · {shot.target.charsPerSecond.toFixed(1)} 字/秒
+                  </small>
+                  {shot.issues.slice(0, 2).map((issue) => (
+                    <small key={`${issue.code}-${issue.message}`} className={issue.severity === 'error' ? 'bad-text' : 'warn-text'}>
+                      {issue.message}
+                    </small>
+                  ))}
+                </button>
+              ))}
+            </div>
+            {structure.recommendations.length ? (
+              <div className="ref-structure-recommendations">
+                <span className="section-label">NEXT FIXES</span>
+                {structure.recommendations.slice(0, 5).map((item) => <p key={item}>{item}</p>)}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="ref-fidelity-empty">
+            <span className="eyebrow">STRUCTURE MATCH</span>
+            <h2>还没有参考片结构报告。</h2>
+            <p>生成复刻候选后，OpenStudio 会把参考镜头与 ShotSpec 的时长、版式、运动和容量逐镜对比。</p>
+          </div>
+        )
       ) : null}
       {mode === 'fidelity' ? (
         fidelity.report ? (

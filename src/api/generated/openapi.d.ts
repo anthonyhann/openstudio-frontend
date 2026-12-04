@@ -696,6 +696,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/templates/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rank templates against the current timeline or reference plan with hard capacity filtering. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/reference/structure-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the per-shot structural match report from reference shots to ShotSpec. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/agent/storyboard": {
         parameters: {
             query?: never;
@@ -1664,6 +1732,258 @@ export interface components {
             retro?: {
                 [key: string]: unknown;
             };
+        };
+        TemplateRankingReport: {
+            /** @constant */
+            schema: "openstudio.template-ranking/1";
+            projectId: string;
+            projectRevision: string;
+            /** @enum {string} */
+            source: "timeline" | "reference-plan";
+            sourceRevision: string;
+            sourcePlanHash?: string;
+            /** @default [] */
+            sourceWarnings: string[];
+            /** @enum {string} */
+            aspect: "9:16" | "16:9" | "1:1";
+            shotCount: number;
+            generatedAt: string;
+            summary: {
+                recommendedTemplateId: string | null;
+                eligible: number;
+                blocked: number;
+                overflowShots: number;
+                /** @default [] */
+                topReasons: string[];
+            };
+            eligible: {
+                templateId: string;
+                name: string;
+                /** @enum {string} */
+                adapter: "native" | "motiongit" | "openmotion";
+                /** @enum {string} */
+                look?: "signal" | "editorial" | "paper" | "terminal";
+                /** @enum {string} */
+                status: "eligible" | "blocked";
+                rank?: number;
+                score: number;
+                scores: {
+                    semantic: number;
+                    visual: number;
+                    capacity: number;
+                    structure: number;
+                    history: number;
+                };
+                /** @default [] */
+                reasons: string[];
+                /** @default [] */
+                issues: {
+                    code: string;
+                    /** @enum {string} */
+                    severity: "warning" | "error";
+                    shotId?: string;
+                    message: string;
+                }[];
+                capacity?: {
+                    /** @enum {string} */
+                    source: "declared" | "derived" | "unknown";
+                    minShotSeconds: number;
+                    maxShotSeconds: number;
+                    maxTitleChars: number;
+                    maxBodyChars: number;
+                    maxCaptionChars: number;
+                    maxOnScreenChars: number;
+                    maxListItems: number;
+                    maxListItemChars: number;
+                };
+                /** @default [] */
+                shots: {
+                    shotId: string;
+                    title: string;
+                    duration: number;
+                    chars: {
+                        title: number;
+                        body: number;
+                        caption: number;
+                        onScreen: number;
+                    };
+                    usage: {
+                        title: number;
+                        body: number;
+                        caption: number;
+                        onScreen: number;
+                        duration: number;
+                    };
+                    /** @enum {string} */
+                    status: "fit" | "tight" | "overflow";
+                    /** @default [] */
+                    issues: {
+                        code: string;
+                        /** @enum {string} */
+                        severity: "warning" | "error";
+                        shotId?: string;
+                        message: string;
+                    }[];
+                }[];
+            }[];
+            blocked: {
+                templateId: string;
+                name: string;
+                /** @enum {string} */
+                adapter: "native" | "motiongit" | "openmotion";
+                /** @enum {string} */
+                look?: "signal" | "editorial" | "paper" | "terminal";
+                /** @enum {string} */
+                status: "eligible" | "blocked";
+                rank?: number;
+                score: number;
+                scores: {
+                    semantic: number;
+                    visual: number;
+                    capacity: number;
+                    structure: number;
+                    history: number;
+                };
+                /** @default [] */
+                reasons: string[];
+                /** @default [] */
+                issues: {
+                    code: string;
+                    /** @enum {string} */
+                    severity: "warning" | "error";
+                    shotId?: string;
+                    message: string;
+                }[];
+                capacity?: {
+                    /** @enum {string} */
+                    source: "declared" | "derived" | "unknown";
+                    minShotSeconds: number;
+                    maxShotSeconds: number;
+                    maxTitleChars: number;
+                    maxBodyChars: number;
+                    maxCaptionChars: number;
+                    maxOnScreenChars: number;
+                    maxListItems: number;
+                    maxListItemChars: number;
+                };
+                /** @default [] */
+                shots: {
+                    shotId: string;
+                    title: string;
+                    duration: number;
+                    chars: {
+                        title: number;
+                        body: number;
+                        caption: number;
+                        onScreen: number;
+                    };
+                    usage: {
+                        title: number;
+                        body: number;
+                        caption: number;
+                        onScreen: number;
+                        duration: number;
+                    };
+                    /** @enum {string} */
+                    status: "fit" | "tight" | "overflow";
+                    /** @default [] */
+                    issues: {
+                        code: string;
+                        /** @enum {string} */
+                        severity: "warning" | "error";
+                        shotId?: string;
+                        message: string;
+                    }[];
+                }[];
+            }[];
+        };
+        ReferenceStructureReport: {
+            /** @constant */
+            schema: "openstudio.reference-structure/1";
+            projectRevision: string;
+            sourceSha256: string;
+            planSha256: string;
+            createdAt: string;
+            /** @enum {string} */
+            status: "pass" | "review" | "fail";
+            summary: {
+                shotCount: number;
+                referenceShotCount: number;
+                matched: number;
+                review: number;
+                conflict: number;
+                meanScore: number;
+                durationDeltaRatio: number;
+                overflowShots: number;
+                groupedShots: number;
+                motionMatchRate: number;
+                layoutMatchRate: number;
+            };
+            shots: {
+                targetShotId: string;
+                referenceShotIds: string[];
+                reference: {
+                    t0: number;
+                    t1: number;
+                    duration: number;
+                    cutConfidence: number;
+                    textBlockCount: number;
+                    /** @enum {string} */
+                    alignment: "left" | "center" | "right" | "mixed" | "none";
+                    textDensity: number;
+                    faceCount: number;
+                    motionPreset: string;
+                    motionDirection: string;
+                    motionEnergy: number;
+                    motionConfidence: number;
+                    transitionIn: string;
+                    transitionOut: string;
+                };
+                target: {
+                    t0: number;
+                    t1: number;
+                    duration: number;
+                    /** @enum {string} */
+                    look: "signal" | "editorial" | "paper" | "terminal";
+                    /** @enum {string} */
+                    layout: "statement" | "evidence" | "list" | "quote";
+                    charCount: number;
+                    charsPerSecond: number;
+                    titleChars: number;
+                    bodyChars: number;
+                    captionChars: number;
+                };
+                timing: {
+                    ratio: number;
+                    delta: number;
+                    /** @enum {string} */
+                    status: "match" | "review" | "conflict";
+                };
+                structure: {
+                    /** @enum {string} */
+                    expectedLayout: "statement" | "evidence" | "list" | "quote";
+                    layoutScore: number;
+                    motionScore: number;
+                    copyScore: number;
+                    cutScore: number;
+                    score: number;
+                    /** @enum {string} */
+                    status: "match" | "review" | "conflict";
+                    /** @default [] */
+                    reasons: string[];
+                };
+                /** @default [] */
+                issues: {
+                    code: string;
+                    /** @enum {string} */
+                    severity: "warning" | "error";
+                    message: string;
+                }[];
+            }[];
+            /** @default [] */
+            findings: string[];
+            /** @default [] */
+            recommendations: string[];
         };
         /** @description The authoritative frontend read model. Files remain the source of truth; this object is assembled by ProjectStore.snapshot(). */
         ProjectSnapshot: {

@@ -6,7 +6,9 @@ import type {
   CoverVariant,
   GateRun,
   PronunciationLexicon,
+  ReferenceStructureReport,
   RenderResult,
+  TemplateRankingReport,
   Timeline,
   VoiceTake,
   VoiceTemplate,
@@ -33,4 +35,10 @@ export type RenderResultContract = Expect<Extends<Generated['RenderResult'], Ren
 export type CandidateContract = Expect<Extends<Generated['Candidate'], Candidate>>;
 export type ContentPredictionContract = Expect<
   Extends<Generated['ContentPrediction'], ContentPrediction>
+>;
+export type TemplateRankingContract = Expect<
+  Extends<Generated['TemplateRankingReport'], TemplateRankingReport>
+>;
+export type ReferenceStructureContract = Expect<
+  Extends<Generated['ReferenceStructureReport'], ReferenceStructureReport>
 >;

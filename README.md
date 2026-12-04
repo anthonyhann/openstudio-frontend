@@ -35,7 +35,7 @@ Full requirements: Node.js 22.18+, Google Chrome, `ffmpeg` and `ffprobe`. Local 
 
 **For AI agents:** paste this into your coding agent:
 
-> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-04.2` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
+> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-04.3` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
 
 ## Run in development
 
@@ -112,7 +112,7 @@ The workspace follows the production order:
 1. Script freeze.
 2. ShotSpec v1 structure, with an optional built-in Agent storyboard candidate or Motion.md template candidate.
 3. Voice / provider selection with local audio preview, project pronunciation lexicon, Voicebox clone creation, local TTS model download, local ASR/CER, re-runnable ASR verification and human approval.
-4. Shot look/layout/copy editing and native template family.
+4. Shot look/layout/copy editing, template retrieval/ranking and capacity-aware native template family.
 5. Human still review, preview, final render and G0–G8.
 6. Cover candidates across five deterministic templates, multiline main-copy/evidence editing, lint warnings, frame selection and platform mapping.
 7. Cheat-on-content rubric scoring and immutable blind prediction.
@@ -120,7 +120,7 @@ The workspace follows the production order:
 
 The producer desk now accepts 16:9, 9:16 and 1:1 projects. Custom-film projects render their own `film.html` while the same timeline, gates, covers and evidence remain in the project container. The custom `noir-longform` driver supports E01-family dark/orange 16:9 explainers, image panels, card systems, kinetic line graphs, WeChat-style prediction cards, per-shot captions, a music bed and delayed SFX.
 
-The optional `参考片` workspace imports a 9:16 source, runs local structure analysis, shows the reference shot strip, OCR boxes and measured motion/transition profile, compares each reference beat with a paused candidate frame, and exposes native Look/motion capacity and mapping details. It also runs the machine fidelity gate, shows per-shot structural and motion evidence in the `保真度` tab, binds an Owner statement to the exact candidate/plan/revision, and keeps candidate acceptance disabled until that signoff exists.
+The optional `参考片` workspace imports a 9:16 source, runs local structure analysis, shows the reference shot strip, OCR boxes and measured motion/transition profile, compares each reference beat with a paused candidate frame, and exposes native Look/motion capacity and mapping details. A `结构匹配` tab reports reference → ShotSpec timing, layout, motion, copy and cut-confidence scores per shot. It also runs the machine fidelity gate, shows per-shot structural and motion evidence in the `保真度` tab, binds an Owner statement to the exact candidate/plan/revision, and keeps candidate acceptance disabled until that signoff exists.
 
 The center timeline carries picture, caption, cue, voice and music lanes. It highlights the current shot and caption cue from the same frame clock as the monitor, and clicking a shot, cue or empty timeline position seeks the preview. For E01-family projects the timeline shows 34 macro shots plus all 75 narration cues.
 
@@ -133,6 +133,8 @@ The Cover workbench generates six platform candidates from five reusable skeleto
 The right rail carries the stage workbench and the Agent/candidate channel. A candidate film can be opened in the main monitor without overwriting the main cut.
 
 The Agent channel supports an OpenAI-compatible local or remote model: save base URL/model/key, add optional director instructions, optionally allow exact-coverage re-segmentation, generate a validated storyboard candidate, inspect the run/repair evidence, preview it in the monitor, then accept or reject it manually. The Agent cannot change locked shots, resegment after audio attachment, accept its own candidate, sign off, select a cover or publish.
+
+The Storyboard workbench now shows ranked template recommendations before the template grid: hard filters check aspect, readiness, shot duration, title/body/caption capacity and list limits; eligible templates are scored by semantic cues, visual similarity, capacity headroom, structure and project history. The selected shot gets a live capacity card with overflow reasons. Blocked templates remain visible with explicit reasons, and `prepare`/G3 refuse oversized copy instead of truncating it.
 
 The Storyboard workbench can also inspect a local `.md` Motion.md template, show its timing/motion/color evidence, save it into the local content-addressed template library, reuse it later by ID, and prepare a visual `template` candidate without changing the script or shot timing. OpenMotion is mapped through Native film; its runtime is not embedded, and MotionGit packages remain blocked until an official helper adapter is available.
 
@@ -152,7 +154,7 @@ Models and Voicebox profiles live under Electron userData (`voicebox/` and `asr-
 
 ## Safety and versioning
 
-- The renderer rejects an API whose `contractVersion` does not match `2026-12-04.2`.
+- The renderer rejects an API whose `contractVersion` does not match `2026-12-04.3`.
 - Provider keys are stored by the backend, never in the renderer or project files.
 - The packaged page uses a local-only CSP.
 - External Agents get the backend MCP surface, not owner signoff, cover selection or publish controls.
@@ -168,7 +170,7 @@ Models and Voicebox profiles live under Electron userData (`voicebox/` and `asr-
 
 ## Remaining boundaries
 
-The reference workbench, preset-level motion replay, per-shot candidate comparison and Owner-bound fidelity gate are implemented. The built-in Agent supports validated treatment and exact-coverage re-segmentation, and Motion.md can be imported read-only into Native candidates. OpenMotion runtime, template retrieval/code generation, Motion.md recreation, multi-aspect reflow and automatic upload remain later phases.
+The reference workbench, preset-level motion replay, per-shot candidate comparison, template retrieval/ranking, capacity hard filters and Owner-bound fidelity gate are implemented. The built-in Agent supports validated treatment and exact-coverage re-segmentation, and Motion.md can be imported read-only into Native candidates. OpenMotion runtime, Agent-driven template code generation, Motion.md recreation, multi-aspect reflow and automatic upload remain later phases.
 
 ## 🙋 Who builds it
 

@@ -570,6 +570,165 @@ export type ReferenceState = {
   analysis: ReferenceAnalysis | null;
   plan: ReplicaPlan | null;
   fidelity: ReferenceFidelityState;
+  structure: ReferenceStructureReport | null;
+};
+
+export type ReferenceStructureIssue = {
+  code: string;
+  severity: 'warning' | 'error';
+  message: string;
+};
+
+export type ReferenceStructureShot = {
+  targetShotId: string;
+  referenceShotIds: string[];
+  reference: {
+    t0: number;
+    t1: number;
+    duration: number;
+    cutConfidence: number;
+    textBlockCount: number;
+    alignment: 'left' | 'center' | 'right' | 'mixed' | 'none';
+    textDensity: number;
+    faceCount: number;
+    motionPreset: string;
+    motionDirection: string;
+    motionEnergy: number;
+    motionConfidence: number;
+    transitionIn: string;
+    transitionOut: string;
+  };
+  target: {
+    t0: number;
+    t1: number;
+    duration: number;
+    look: Shot['look'];
+    layout: Shot['layout'];
+    charCount: number;
+    charsPerSecond: number;
+    titleChars: number;
+    bodyChars: number;
+    captionChars: number;
+  };
+  timing: {
+    ratio: number;
+    delta: number;
+    status: 'match' | 'review' | 'conflict';
+  };
+  structure: {
+    expectedLayout: Shot['layout'];
+    layoutScore: number;
+    motionScore: number;
+    copyScore: number;
+    cutScore: number;
+    score: number;
+    status: 'match' | 'review' | 'conflict';
+    reasons: string[];
+  };
+  issues: ReferenceStructureIssue[];
+};
+
+export type ReferenceStructureReport = {
+  schema: 'openstudio.reference-structure/1';
+  projectRevision: string;
+  sourceSha256: string;
+  planSha256: string;
+  createdAt: string;
+  status: 'pass' | 'review' | 'fail';
+  summary: {
+    shotCount: number;
+    referenceShotCount: number;
+    matched: number;
+    review: number;
+    conflict: number;
+    meanScore: number;
+    durationDeltaRatio: number;
+    overflowShots: number;
+    groupedShots: number;
+    motionMatchRate: number;
+    layoutMatchRate: number;
+  };
+  shots: ReferenceStructureShot[];
+  findings: string[];
+  recommendations: string[];
+};
+
+export type TemplateFitIssue = {
+  code: string;
+  severity: 'warning' | 'error';
+  shotId?: string;
+  message: string;
+};
+
+export type TemplateCapacityProfile = {
+  source: 'declared' | 'derived' | 'unknown';
+  minShotSeconds: number;
+  maxShotSeconds: number;
+  maxTitleChars: number;
+  maxBodyChars: number;
+  maxCaptionChars: number;
+  maxOnScreenChars: number;
+  maxListItems: number;
+  maxListItemChars: number;
+};
+
+export type TemplateShotFit = {
+  shotId: string;
+  title: string;
+  duration: number;
+  chars: { title: number; body: number; caption: number; onScreen: number };
+  usage: {
+    title: number;
+    body: number;
+    caption: number;
+    onScreen: number;
+    duration: number;
+  };
+  status: 'fit' | 'tight' | 'overflow';
+  issues: TemplateFitIssue[];
+};
+
+export type TemplateRecommendation = {
+  templateId: string;
+  name: string;
+  adapter: 'native' | 'motiongit' | 'openmotion';
+  look?: Shot['look'];
+  status: 'eligible' | 'blocked';
+  rank?: number;
+  score: number;
+  scores: {
+    semantic: number;
+    visual: number;
+    capacity: number;
+    structure: number;
+    history: number;
+  };
+  reasons: string[];
+  issues: TemplateFitIssue[];
+  capacity?: TemplateCapacityProfile;
+  shots: TemplateShotFit[];
+};
+
+export type TemplateRankingReport = {
+  schema: 'openstudio.template-ranking/1';
+  projectId: string;
+  projectRevision: string;
+  source: 'timeline' | 'reference-plan';
+  sourceRevision: string;
+  sourcePlanHash?: string;
+  sourceWarnings: string[];
+  aspect: FilmAspect;
+  shotCount: number;
+  generatedAt: string;
+  summary: {
+    recommendedTemplateId: string | null;
+    eligible: number;
+    blocked: number;
+    overflowShots: number;
+    topReasons: string[];
+  };
+  eligible: TemplateRecommendation[];
+  blocked: TemplateRecommendation[];
 };
 
 export type ReplicaPlanShot = {
@@ -935,7 +1094,7 @@ export const API_TOKEN =
   (import.meta.env.VITE_OPENSTUDIO_TOKEN as string | undefined) ??
   'dev-local-token';
 export const PLATFORM = native?.platform ?? 'web';
-export const EXPECTED_CONTRACT_VERSION = '2026-12-04.2';
+export const EXPECTED_CONTRACT_VERSION = '2026-12-04.3';
 
 export function mediaUrl(relative: string) {
   const base = API_BASE.replace(/\/api\/v1$/, '');
@@ -1071,6 +1230,10 @@ export const api = {
       { method: 'PUT', body: JSON.stringify(input) },
     ),
   templates: () => request<{ templates: TemplateInfo[]; contractVersion: string }>('/templates'),
+  templateRecommendations: (id: string, source: 'auto' | 'timeline' | 'plan' = 'auto') =>
+    request<TemplateRankingReport>(
+      `/projects/${encodeURIComponent(id)}/templates/recommendations?source=${encodeURIComponent(source)}`,
+    ),
   templateLibrary: () => request<{ templates: TemplateLibraryEntry[] }>('/templates/library'),
   importTemplateLibrary: (motionDoc: MotionDocInput) =>
     request<{ entry: TemplateLibraryEntry; inspect: TemplateInspect }>(
@@ -1134,9 +1297,18 @@ export const api = {
     id: string,
     input: { baseRevision?: string; createCandidate?: boolean; force?: boolean } = {},
   ) =>
-    request<{ plan: ReplicaPlan; candidate: Candidate | null; snapshot: Snapshot }>(
+    request<{
+      plan: ReplicaPlan;
+      candidate: Candidate | null;
+      snapshot: Snapshot;
+      structureReport: ReferenceStructureReport;
+    }>(
       `/projects/${encodeURIComponent(id)}/reference/plan`,
       json(input),
+    ),
+  referenceStructure: (id: string) =>
+    request<ReferenceStructureReport>(
+      `/projects/${encodeURIComponent(id)}/reference/structure-report`,
     ),
   compareReference: (id: string) =>
     request<ReferenceState>(`/projects/${encodeURIComponent(id)}/reference/compare`, json({})),

@@ -27,6 +27,7 @@ import {
   type TemplateInspect,
   type TemplatePlan,
   type TemplateInfo,
+  type TemplateRankingReport,
   type VoiceProviderStatus,
   type VoiceRuntime,
   type VoiceTemplate,
@@ -1781,6 +1782,30 @@ function StoryboardPanel({
   const [templateCandidate, setTemplateCandidate] = React.useState<Candidate | null>(null);
   const [activeTemplateId, setActiveTemplateId] = React.useState('openmotion:doc');
   const [templateLibraryMessage, setTemplateLibraryMessage] = React.useState('');
+  const [rankingSource, setRankingSource] = React.useState<'auto' | 'timeline' | 'plan'>('auto');
+  const [ranking, setRanking] = React.useState<TemplateRankingReport | null>(null);
+  const [rankingError, setRankingError] = React.useState('');
+  const templateSignature = templates.map((template) => template.id).join('|');
+  const loadRanking = React.useCallback(
+    async (source: 'auto' | 'timeline' | 'plan') => {
+      try {
+        setRanking(await api.templateRecommendations(snapshot.manifest.id, source));
+        setRankingError('');
+      } catch (error) {
+        setRankingError(errorMessage(error));
+      }
+    },
+    [snapshot.manifest.id],
+  );
+  React.useEffect(() => {
+    void loadRanking(rankingSource);
+  }, [
+    loadRanking,
+    rankingSource,
+    snapshot.manifest.currentRevision,
+    snapshot.reference.plan?.createdAt,
+    templateSignature,
+  ]);
   React.useEffect(() => {
     if (!selected) return;
     setTitle(selected.title);
@@ -1801,6 +1826,28 @@ function StoryboardPanel({
     look !== selected.look ||
     accent !== selected.accent;
   const locked = snapshot.manifest.locks.shots.includes(selected.id);
+  const recommended = ranking?.eligible[0] ?? null;
+  const planAvailable = Boolean(snapshot.reference.plan);
+  const selectedCapacity =
+    ranking?.eligible.find((item) => item.look === look) ??
+    ranking?.blocked.find((item) => item.look === look) ??
+    null;
+  const selectedFit =
+    selectedCapacity?.shots.find((item) => item.shotId === selected.id) ?? null;
+  const rankingPreview = ranking
+    ? [
+        ...ranking.eligible.slice(0, 4),
+        ...ranking.blocked.slice(0, 2),
+      ]
+    : [];
+  const applyRankingLook = (item: TemplateRankingReport['eligible'][number]) => {
+    if (!item.look) return;
+    setLook(item.look);
+    if (item.look === 'paper') setAccent('#d8562a');
+    else if (item.look === 'terminal') setAccent('#5eead4');
+    else if (item.look === 'editorial') setAccent('#ffb34d');
+    else setAccent('#ff7a45');
+  };
   const saveShot = () => {
     const timeline = {
       ...snapshot.timeline,
@@ -1938,6 +1985,104 @@ function StoryboardPanel({
           ))}
         </select>
       </label>
+      <div className="ranking-card">
+        <div className="ranking-head">
+          <div>
+            <span className="section-label">TEMPLATE RETRIEVAL</span>
+            <b>{ranking ? `${ranking.eligible.length} 个可用 · ${ranking.blocked.length} 个阻断` : '检索中…'}</b>
+          </div>
+          <select
+            aria-label="模板检索来源"
+            value={rankingSource}
+            onChange={(event) => setRankingSource(event.target.value as 'auto' | 'timeline' | 'plan')}
+          >
+            <option value="auto">自动</option>
+            <option value="timeline">当前分镜</option>
+            <option value="plan" disabled={!planAvailable}>参考片复刻</option>
+          </select>
+        </div>
+        {rankingError ? <div className="runtime-error">{rankingError}</div> : null}
+        {ranking ? (
+          <>
+            <div className="ranking-summary">
+              <span>
+                <small>SOURCE</small>
+                <b>{ranking.source === 'reference-plan' ? '参考片复刻' : '当前分镜'}</b>
+              </span>
+              <span>
+                <small>OVERFLOW</small>
+                <b className={ranking.summary.overflowShots ? 'bad-text' : ''}>
+                  {ranking.summary.overflowShots} 镜
+                </b>
+              </span>
+              <span>
+                <small>SHOTS</small>
+                <b>{ranking.shotCount}</b>
+              </span>
+            </div>
+            {ranking.sourceWarnings.map((warning) => (
+              <small key={warning} className="warn-text">{warning}</small>
+            ))}
+            {recommended ? (
+              <button
+                className="ranking-top"
+                disabled={!recommended.look}
+                onClick={() => applyRankingLook(recommended)}
+              >
+                <span className="ranking-top-rank">#1</span>
+                <span>
+                  <b>{recommended.name}</b>
+                  <small>{recommended.reasons.slice(0, 2).join(' · ')}</small>
+                </span>
+                <strong>{recommended.score}</strong>
+              </button>
+            ) : (
+              <div className="ref-stale">没有通过容量和画幅硬过滤的模板。先处理下方容量问题。</div>
+            )}
+            <div className="ranking-chip-row">
+              {rankingPreview.map((item) => (
+                <button
+                  key={item.templateId}
+                  className={`ranking-chip ${item.status === 'blocked' ? 'blocked' : ''} ${item.look === look ? 'selected' : ''}`}
+                  disabled={!item.look}
+                  title={item.issues.map((issue) => issue.message).join('；')}
+                  onClick={() => applyRankingLook(item)}
+                >
+                  {item.rank ? `#${item.rank} ` : ''}{item.name} · {item.score}
+                </button>
+              ))}
+            </div>
+            {selectedCapacity && selectedFit ? (
+              <div className={`capacity-card ${selectedFit.status}`}>
+                <div className="capacity-head">
+                  <span>当前镜容量 · {selectedCapacity.name}</span>
+                  <span className={`chip ${selectedFit.status === 'overflow' ? 'bad' : selectedFit.status === 'tight' ? 'warn' : 'good'}`}>
+                    {selectedFit.status}
+                  </span>
+                </div>
+                <div className="capacity-metrics">
+                  <span><small>标题</small><b>{selectedFit.chars.title}/{selectedCapacity.capacity?.maxTitleChars ?? '—'}</b></span>
+                  <span><small>正文</small><b>{selectedFit.chars.body}/{selectedCapacity.capacity?.maxBodyChars ?? '—'}</b></span>
+                  <span><small>字幕</small><b>{selectedFit.chars.caption}/{selectedCapacity.capacity?.maxCaptionChars ?? '—'}</b></span>
+                  <span><small>时长</small><b>{selectedFit.duration.toFixed(2)}s</b></span>
+                </div>
+                {selectedFit.issues.length ? (
+                  <div className="capacity-issues">
+                    {selectedFit.issues.slice(0, 3).map((issue) => (
+                      <small key={`${issue.code}-${issue.message}`} className={issue.severity === 'error' ? 'bad-text' : 'warn-text'}>
+                        {issue.message}
+                      </small>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            {ranking.summary.topReasons.length ? (
+              <small className="ranking-note">{ranking.summary.topReasons.join(' · ')}</small>
+            ) : null}
+          </>
+        ) : null}
+      </div>
       <div>
         <span className="section-label">模板 / LOOK</span>
         <div className="template-grid">

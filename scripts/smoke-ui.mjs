@@ -171,6 +171,9 @@ async function main() {
     await page.getByRole('heading', { name: 'OpenStudio 诊断' }).waitFor();
     await page.locator('.diagnostics-modal button', { hasText: '关闭' }).click();
 
+    await page.locator('.stage-nav button', { hasText: '分镜' }).click();
+    await page.locator('.ranking-card .ranking-top').waitFor({ timeout: 20_000 });
+
     await page.locator('.stage-nav button', { hasText: '配音' }).click();
     await page.locator('.pronunciation-card summary').click();
     await page.getByRole('button', { name: '+ 添加词条' }).click();
