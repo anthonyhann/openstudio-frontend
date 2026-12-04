@@ -49,5 +49,9 @@ jobs:
         working-directory: openstudio-frontend
       - run: npm ci
         working-directory: openstudio-backend
+      - run: npm run contract:generate
+        working-directory: openstudio-frontend
+      - run: git diff --exit-code -- src/api/generated/openapi.d.ts
+        working-directory: openstudio-frontend
       - run: npm run test:smoke
         working-directory: openstudio-frontend

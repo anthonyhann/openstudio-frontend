@@ -64,6 +64,14 @@ npm run test:smoke
 
 It expects the backend repository beside this one, plus Google Chrome and `ffprobe`.
 
+The typed API surface is generated from the backend OpenAPI snapshot:
+
+```sh
+npm run contract:generate
+```
+
+This writes `src/api/generated/openapi.d.ts`. `src/api/contract-compat.ts` asserts that the generated server types satisfy the renderer's handwritten view models; typecheck fails on an incompatible contract. The `smoke` CI job regenerates the file from the backend repository and fails on any diff.
+
 ## Build and package
 
 ```sh

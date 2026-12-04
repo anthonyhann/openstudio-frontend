@@ -1,0 +1,36 @@
+import type {
+  AsrResult,
+  Candidate,
+  ContentPrediction,
+  CoverSelection,
+  CoverVariant,
+  GateRun,
+  PronunciationLexicon,
+  RenderResult,
+  Timeline,
+  VoiceTake,
+  VoiceTemplate,
+} from '../api';
+import type { components } from './generated/openapi';
+
+type Generated = components['schemas'];
+type Expect<T extends true> = T;
+type Extends<Actual, Expected> = Actual extends Expected ? true : false;
+
+export type VoiceTemplateContract = Expect<Extends<Generated['VoiceTemplate'], VoiceTemplate>>;
+export type VoiceTakeContract = Expect<Extends<Generated['VoiceTake'], VoiceTake>>;
+export type AsrResultContract = Expect<Extends<Generated['AsrResult'], AsrResult>>;
+export type PronunciationLexiconContract = Expect<
+  Extends<Generated['PronunciationLexicon'], PronunciationLexicon>
+>;
+export type TimelineContract = Expect<Extends<Generated['Timeline'], Timeline>>;
+export type CoverVariantContract = Expect<Extends<Generated['CoverVariant'], CoverVariant>>;
+export type CoverSelectionContract = Expect<
+  Extends<Generated['CoverSelection'], CoverSelection>
+>;
+export type GateRunContract = Expect<Extends<Generated['GateRun'], GateRun>>;
+export type RenderResultContract = Expect<Extends<Generated['RenderResult'], RenderResult>>;
+export type CandidateContract = Expect<Extends<Generated['Candidate'], Candidate>>;
+export type ContentPredictionContract = Expect<
+  Extends<Generated['ContentPrediction'], ContentPrediction>
+>;
