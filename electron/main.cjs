@@ -109,6 +109,8 @@ async function startBackend() {
     OPENSTUDIO_PARENT_PID: String(process.pid),
     OPENSTUDIO_APP_VERSION: app.getVersion(),
     OPENSTUDIO_LOG_DIR: logDir,
+    OPENSTUDIO_TASKS_FILE:
+      process.env.OPENSTUDIO_TASKS_FILE ?? path.join(app.getPath('userData'), 'tasks.json'),
     PATH: [
       process.env.PATH,
       '/opt/homebrew/bin',

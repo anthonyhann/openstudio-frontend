@@ -789,7 +789,21 @@ export type Diagnostics = {
     motiongitHelperConfigured: boolean;
     openmotionRuntimeConfigured: boolean;
   };
-  tasks: { busy: boolean; waiting: number; current: { label: string; startedAt: string } | null };
+  tasks: {
+    busy: boolean;
+    waiting: number;
+    current: { label: string; startedAt: string } | null;
+    recovered?: number;
+    recent?: Array<{
+      id: string;
+      label: string;
+      state: string;
+      queuedAt: string;
+      startedAt?: string;
+      endedAt?: string;
+      error?: string;
+    }>;
+  };
   warnings: string[];
 };
 

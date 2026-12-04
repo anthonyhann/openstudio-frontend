@@ -765,6 +765,11 @@ function DiagnosticsModal({ onClose }: { onClose: () => void }) {
             <div className={`diagnostics-warning ${data.warnings.length ? 'warning' : 'good'}`}>
               {data.warnings.length ? data.warnings.join(' · ') : '核心环境检查通过。'}
             </div>
+            {data.tasks.recovered ? (
+              <div className="diagnostics-warning warning">
+                {data.tasks.recovered} 个后台任务在后端重启前未完成，已标记为中断；请重新触发对应步骤。
+              </div>
+            ) : null}
             <div className="diagnostics-section">
               <span className="section-label">TOOLS</span>
               <div className="diagnostics-tool-row">
