@@ -58,6 +58,25 @@ export function ReferencePanel({
   const { source, analysis, plan } = snapshot.reference;
   const fidelity = snapshot.reference.fidelity;
   const structure = snapshot.reference.structure;
+  React.useEffect(() => {
+    if (!snapshot.reference.plan || snapshot.reference.structure) return;
+    let cancelled = false;
+    void api
+      .referenceStructure(snapshot.manifest.id)
+      .then(async () => {
+        if (cancelled) return;
+        onSnapshot(await api.getProject(snapshot.manifest.id));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    onSnapshot,
+    snapshot.manifest.id,
+    snapshot.reference.plan?.createdAt,
+    snapshot.reference.structure,
+  ]);
   const candidate = snapshot.candidates.find((item) => item.id === plan?.candidateId);
   const selectedShot = analysis?.shots.find((shot) => shot.id === selectedReferenceId) ?? analysis?.shots[0];
   const mapping = selectedShot ? mappingFor(plan, selectedShot.id) : null;
