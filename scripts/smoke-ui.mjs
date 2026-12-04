@@ -173,6 +173,9 @@ async function main() {
 
     await page.locator('.stage-nav button', { hasText: '分镜' }).click();
     await page.locator('.ranking-card .ranking-top').waitFor({ timeout: 20_000 });
+    await page.getByRole('button', { name: '自动拆镜适配' }).click();
+    await page.locator('.autofit-report').waitFor({ timeout: 20_000 });
+    await page.locator('.autofit-report .chip', { hasText: 'ready' }).waitFor();
 
     await page.locator('.stage-nav button', { hasText: '配音' }).click();
     await page.locator('.pronunciation-card summary').click();

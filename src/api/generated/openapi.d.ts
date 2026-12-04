@@ -730,6 +730,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/templates/auto-fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply a ranked template, split overflowing shots and create an isolated candidate. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/reference/structure-report": {
         parameters: {
             query?: never;
@@ -1896,6 +1930,65 @@ export interface components {
                     }[];
                 }[];
             }[];
+        };
+        TemplateAutoFitReport: {
+            /** @constant */
+            schema: "openstudio.template-auto-fit/1";
+            projectId: string;
+            projectRevision: string;
+            templateId: string;
+            templateName: string;
+            /** @enum {string} */
+            adapter: "native" | "motiongit" | "openmotion";
+            /** @enum {string} */
+            look?: "signal" | "editorial" | "paper" | "terminal";
+            /** @enum {string} */
+            status: "ready" | "blocked";
+            score: number;
+            createdAt: string;
+            before: {
+                shots: number;
+                duration: number;
+                overflowShots: number;
+            };
+            after: {
+                shots: number;
+                duration: number;
+                splitShots: number;
+            };
+            splits: {
+                sourceShotId: string;
+                childShotIds: string[];
+                split: boolean;
+                before: {
+                    /** @enum {string} */
+                    status: "fit" | "tight" | "overflow";
+                    duration: number;
+                    chars: {
+                        title: number;
+                        body: number;
+                        caption: number;
+                        onScreen: number;
+                    };
+                };
+                after: {
+                    statuses: ("fit" | "tight" | "overflow")[];
+                    maxChars: number;
+                    maxDuration: number;
+                };
+            }[];
+            /** @default [] */
+            issues: {
+                code: string;
+                /** @enum {string} */
+                severity: "warning" | "error";
+                shotId?: string;
+                message: string;
+            }[];
+            /** @default [] */
+            warnings: string[];
+            candidateId?: string;
+            planHash?: string;
         };
         ReferenceStructureReport: {
             /** @constant */

@@ -35,7 +35,7 @@ Full requirements: Node.js 22.18+, Google Chrome, `ffmpeg` and `ffprobe`. Local 
 
 **For AI agents:** paste this into your coding agent:
 
-> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-04.3` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
+> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-05.1` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
 
 ## Run in development
 
@@ -136,6 +136,8 @@ The Agent channel supports an OpenAI-compatible local or remote model: save base
 
 The Storyboard workbench now shows ranked template recommendations before the template grid: hard filters check aspect, readiness, shot duration, title/body/caption capacity and list limits; eligible templates are scored by semantic cues, visual similarity, capacity headroom, structure and project history. The selected shot gets a live capacity card with overflow reasons. Blocked templates remain visible with explicit reasons, and `prepare`/G3 refuse oversized copy instead of truncating it.
 
+`自动拆镜适配` takes the selected ranked template, splits only shots that overflow its capacity, preserves the narration character-for-character, redistributes the original duration, and creates an isolated candidate for preview. If a shot is too short to split within the minimum-duration or 20-shot gate limits, the report is blocked with a per-shot reason instead of silently changing the script.
+
 The Storyboard workbench can also inspect a local `.md` Motion.md template, show its timing/motion/color evidence, save it into the local content-addressed template library, reuse it later by ID, and prepare a visual `template` candidate without changing the script or shot timing. OpenMotion is mapped through Native film; its runtime is not embedded, and MotionGit packages remain blocked until an official helper adapter is available.
 
 The topbar `诊断` panel reports app/contract version, Chrome/FFmpeg/FFprobe availability, bundled Voicebox/Whisper state, downloaded model state, Agent and voice configuration, local paths, active task state and actionable warnings without exposing keys. Interrupted or failed heavy tasks with a safe replay descriptor get a `重试` button; audio uploads without a descriptor stay manual. Main, backend and Voicebox logs are written under Electron userData and can be revealed from the same panel.
@@ -154,7 +156,7 @@ Models and Voicebox profiles live under Electron userData (`voicebox/` and `asr-
 
 ## Safety and versioning
 
-- The renderer rejects an API whose `contractVersion` does not match `2026-12-04.3`.
+- The renderer rejects an API whose `contractVersion` does not match `2026-12-05.1`.
 - Provider keys are stored by the backend, never in the renderer or project files.
 - The packaged page uses a local-only CSP.
 - External Agents get the backend MCP surface, not owner signoff, cover selection or publish controls.

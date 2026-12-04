@@ -8,6 +8,7 @@ import type {
   PronunciationLexicon,
   ReferenceStructureReport,
   RenderResult,
+  TemplateAutoFitReport,
   TemplateRankingReport,
   Timeline,
   VoiceTake,
@@ -41,4 +42,7 @@ export type TemplateRankingContract = Expect<
 >;
 export type ReferenceStructureContract = Expect<
   Extends<Generated['ReferenceStructureReport'], ReferenceStructureReport>
+>;
+export type TemplateAutoFitContract = Expect<
+  Extends<Generated['TemplateAutoFitReport'], TemplateAutoFitReport>
 >;

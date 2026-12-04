@@ -731,6 +731,49 @@ export type TemplateRankingReport = {
   blocked: TemplateRecommendation[];
 };
 
+export type AutoFitIssue = {
+  code: string;
+  severity: 'warning' | 'error';
+  shotId?: string;
+  message: string;
+};
+
+export type AutoFitSplit = {
+  sourceShotId: string;
+  childShotIds: string[];
+  split: boolean;
+  before: {
+    status: 'fit' | 'tight' | 'overflow';
+    duration: number;
+    chars: { title: number; body: number; caption: number; onScreen: number };
+  };
+  after: {
+    statuses: Array<'fit' | 'tight' | 'overflow'>;
+    maxChars: number;
+    maxDuration: number;
+  };
+};
+
+export type TemplateAutoFitReport = {
+  schema: 'openstudio.template-auto-fit/1';
+  projectId: string;
+  projectRevision: string;
+  templateId: string;
+  templateName: string;
+  adapter: 'native' | 'motiongit' | 'openmotion';
+  look?: Shot['look'];
+  status: 'ready' | 'blocked';
+  score: number;
+  createdAt: string;
+  before: { shots: number; duration: number; overflowShots: number };
+  after: { shots: number; duration: number; splitShots: number };
+  splits: AutoFitSplit[];
+  issues: AutoFitIssue[];
+  warnings: string[];
+  candidateId?: string;
+  planHash?: string;
+};
+
 export type ReplicaPlanShot = {
   targetShotId: string;
   referenceShotIds: string[];
@@ -1094,7 +1137,7 @@ export const API_TOKEN =
   (import.meta.env.VITE_OPENSTUDIO_TOKEN as string | undefined) ??
   'dev-local-token';
 export const PLATFORM = native?.platform ?? 'web';
-export const EXPECTED_CONTRACT_VERSION = '2026-12-04.3';
+export const EXPECTED_CONTRACT_VERSION = '2026-12-05.1';
 
 export function mediaUrl(relative: string) {
   const base = API_BASE.replace(/\/api\/v1$/, '');
@@ -1234,6 +1277,15 @@ export const api = {
     request<TemplateRankingReport>(
       `/projects/${encodeURIComponent(id)}/templates/recommendations?source=${encodeURIComponent(source)}`,
     ),
+  autoFitTemplate: (
+    id: string,
+    input: { baseRevision: string; templateId?: string },
+  ) =>
+    request<{
+      report: TemplateAutoFitReport;
+      candidate: Candidate | null;
+      snapshot: Snapshot;
+    }>(`/projects/${encodeURIComponent(id)}/templates/auto-fit`, json(input)),
   templateLibrary: () => request<{ templates: TemplateLibraryEntry[] }>('/templates/library'),
   importTemplateLibrary: (motionDoc: MotionDocInput) =>
     request<{ entry: TemplateLibraryEntry; inspect: TemplateInspect }>(

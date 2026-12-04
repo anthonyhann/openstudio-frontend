@@ -324,6 +324,19 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .capacity-metrics b { font: 8px "SF Mono", monospace; }
 .capacity-issues { display: grid; gap: 2px; }
 .capacity-issues small { font-size: 8px; line-height: 1.4; }
+.autofit-action { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 8px; }
+.autofit-action small { color: var(--faint); font-size: 8px; }
+.autofit-report { display: grid; gap: 5px; border: 1px solid rgba(94,234,212,.22); border-radius: 9px; padding: 8px 9px; background: rgba(94,234,212,.04); }
+.autofit-report.blocked { border-color: rgba(255,107,120,.28); background: rgba(255,107,120,.04); }
+.autofit-head { display: flex; align-items: center; gap: 6px; }
+.autofit-head b { font-size: 9px; font-weight: 550; }
+.autofit-head small { margin-left: auto; color: var(--mint); font: 700 11px "SF Mono", monospace; }
+.autofit-report.blocked .autofit-head small { color: var(--danger); }
+.autofit-metrics { display: grid; grid-template-columns: 1fr 1fr .7fr; gap: 5px; }
+.autofit-metrics > span { display: grid; gap: 1px; border: 1px solid var(--line); border-radius: 6px; padding: 4px 5px; background: rgba(0,0,0,.12); }
+.autofit-metrics small { color: var(--faint); font-size: 7px; letter-spacing: .07em; }
+.autofit-metrics b { font: 8px "SF Mono", monospace; }
+.autofit-report > small { color: var(--muted); font-size: 8px; line-height: 1.4; }
 .template-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 8px; }
 .template-card { flex-direction: column; align-items: flex-start; gap: 3px; padding: 9px; border: 1px solid var(--line); background: rgba(255,255,255,.022); text-align: left; }
 .template-card:hover, .template-card.selected { border-color: rgba(255,122,69,.5); background: rgba(255,122,69,.075); }

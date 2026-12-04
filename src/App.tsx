@@ -27,6 +27,7 @@ import {
   type TemplateInspect,
   type TemplatePlan,
   type TemplateInfo,
+  type TemplateAutoFitReport,
   type TemplateRankingReport,
   type VoiceProviderStatus,
   type VoiceRuntime,
@@ -1785,6 +1786,7 @@ function StoryboardPanel({
   const [rankingSource, setRankingSource] = React.useState<'auto' | 'timeline' | 'plan'>('auto');
   const [ranking, setRanking] = React.useState<TemplateRankingReport | null>(null);
   const [rankingError, setRankingError] = React.useState('');
+  const [autoFit, setAutoFit] = React.useState<TemplateAutoFitReport | null>(null);
   const templateSignature = templates.map((template) => template.id).join('|');
   const loadRanking = React.useCallback(
     async (source: 'auto' | 'timeline' | 'plan') => {
@@ -1806,6 +1808,11 @@ function StoryboardPanel({
     snapshot.reference.plan?.createdAt,
     templateSignature,
   ]);
+  React.useEffect(() => {
+    if (autoFit && autoFit.projectRevision !== snapshot.manifest.currentRevision) {
+      setAutoFit(null);
+    }
+  }, [autoFit, snapshot.manifest.currentRevision]);
   React.useEffect(() => {
     if (!selected) return;
     setTitle(selected.title);
@@ -1834,6 +1841,7 @@ function StoryboardPanel({
     null;
   const selectedFit =
     selectedCapacity?.shots.find((item) => item.shotId === selected.id) ?? null;
+  const autoFitTarget = recommended ?? selectedCapacity;
   const rankingPreview = ranking
     ? [
         ...ranking.eligible.slice(0, 4),
@@ -1933,6 +1941,21 @@ function StoryboardPanel({
     if (item.templateId.startsWith('openmotion:om-')) {
       void inspectLibraryTemplate(item.templateId);
     }
+  };
+  const runAutoFit = () => {
+    if (!autoFitTarget) return;
+    return work(
+      '自动适配模板',
+      () =>
+        api.autoFitTemplate(snapshot.manifest.id, {
+          baseRevision: snapshot.manifest.currentRevision,
+          templateId: autoFitTarget.templateId,
+        }),
+      (result) => {
+        setAutoFit(result.report);
+        onSnapshot(result.snapshot);
+      },
+    );
   };
   const saveMotionTemplate = () => {
     if (!motionDoc) return;
@@ -2078,6 +2101,52 @@ function StoryboardPanel({
                       </small>
                     ))}
                   </div>
+                ) : null}
+              </div>
+            ) : null}
+            <div className="autofit-action">
+              <button
+                className="primary"
+                disabled={Boolean(busy) || !autoFitTarget}
+                onClick={() => void runAutoFit()}
+              >
+                自动拆镜适配
+              </button>
+              <small>保留逐字稿，按模板容量拆镜并重排镜头时长</small>
+              {autoFitTarget ? <small>目标：{autoFitTarget.name}</small> : null}
+            </div>
+            {autoFit ? (
+              <div className={`autofit-report ${autoFit.status}`}>
+                <div className="autofit-head">
+                  <span className={`chip ${autoFit.status === 'ready' ? 'good' : 'bad'}`}>
+                    {autoFit.status}
+                  </span>
+                  <b>{autoFit.templateName}</b>
+                  <small>{autoFit.score}</small>
+                </div>
+                <div className="autofit-metrics">
+                  <span><small>BEFORE</small><b>{autoFit.before.shots} 镜 · {autoFit.before.duration.toFixed(2)}s</b></span>
+                  <span><small>AFTER</small><b>{autoFit.after.shots} 镜 · {autoFit.after.duration.toFixed(2)}s</b></span>
+                  <span><small>SPLIT</small><b>{autoFit.after.splitShots} 镜</b></span>
+                </div>
+                {autoFit.warnings.slice(0, 3).map((warning) => (
+                  <small key={warning}>{warning}</small>
+                ))}
+                {autoFit.issues.slice(0, 4).map((issue) => (
+                  <small key={`${issue.code}-${issue.message}`} className={issue.severity === 'error' ? 'bad-text' : 'warn-text'}>
+                    {issue.message}
+                  </small>
+                ))}
+                {autoFit.candidateId ? (
+                  <button
+                    className="ghost tiny"
+                    onClick={() => {
+                      const candidate = snapshot.candidates.find((item) => item.id === autoFit.candidateId);
+                      if (candidate) onPreviewCandidate(candidate);
+                    }}
+                  >
+                    在监看里对比候选
+                  </button>
                 ) : null}
               </div>
             ) : null}
