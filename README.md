@@ -35,7 +35,7 @@ Full requirements: Node.js 22.18+, Google Chrome, `ffmpeg` and `ffprobe`. Local 
 
 **For AI agents:** paste this into your coding agent:
 
-> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-03.1` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
+> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-04.1` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
 
 ## Run in development
 
@@ -55,6 +55,14 @@ OPENSTUDIO_DEV_URL=http://127.0.0.1:5174 npm run electron
 Without `OPENSTUDIO_DEV_URL`, Electron loads `dist/index.html`. The main process starts an isolated backend sidecar, injects its random token through the preload bridge, and stops the sidecar on exit or when the parent process disappears.
 
 Set `OPENSTUDIO_USER_DATA_DIR` to isolate Electron settings and log files during development or packaged smoke tests.
+
+Run the real-stack UI smoke (starts an isolated backend + Vite, seeds a project, checks the first frame is not black, saves a pronunciation entry and verifies it survives reload):
+
+```sh
+npm run test:smoke
+```
+
+It expects the backend repository beside this one, plus Google Chrome and `ffprobe`.
 
 ## Build and package
 
@@ -95,7 +103,7 @@ The workspace follows the production order:
 
 1. Script freeze.
 2. ShotSpec v1 structure, with an optional built-in Agent storyboard candidate or Motion.md template candidate.
-3. Voice / provider selection with local audio preview, Voicebox clone creation, local TTS model download, local ASR/CER, re-runnable ASR verification and human approval.
+3. Voice / provider selection with local audio preview, project pronunciation lexicon, Voicebox clone creation, local TTS model download, local ASR/CER, re-runnable ASR verification and human approval.
 4. Shot look/layout/copy editing and native template family.
 5. Human still review, preview, final render and G0–G8.
 6. Cover candidates across five deterministic templates, multiline main-copy/evidence editing, lint warnings, frame selection and platform mapping.
@@ -136,7 +144,7 @@ Models and Voicebox profiles live under Electron userData (`voicebox/` and `asr-
 
 ## Safety and versioning
 
-- The renderer rejects an API whose `contractVersion` does not match `2026-12-03.1`.
+- The renderer rejects an API whose `contractVersion` does not match `2026-12-04.1`.
 - Provider keys are stored by the backend, never in the renderer or project files.
 - The packaged page uses a local-only CSP.
 - External Agents get the backend MCP surface, not owner signoff, cover selection or publish controls.

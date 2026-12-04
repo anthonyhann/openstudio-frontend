@@ -246,6 +246,19 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .next-stage { width: 100%; justify-content: space-between; padding: 12px 13px; border-top: 1px solid var(--line); border-radius: 0; color: var(--muted); margin-top: 2px; }
 .next-stage:hover { color: var(--accent); }
 .voice-note { font-size: 10px; line-height: 1.6; color: var(--faint); border-left: 2px solid rgba(255,122,69,.3); padding-left: 9px; }
+.pronunciation-card summary { letter-spacing: .01em; }
+.pronunciation-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto auto; align-items: end; gap: 6px; }
+.pronunciation-row label { display: grid; gap: 4px; min-width: 0; }
+.pronunciation-row label > span { color: var(--faint); font-size: 8px; }
+.pronunciation-row input[type="text"], .pronunciation-row input:not([type]) { min-width: 0; }
+.pronunciation-toggle { display: flex !important; align-items: center; gap: 4px; color: var(--muted); font-size: 9px; padding-bottom: 7px; white-space: nowrap; }
+.pronunciation-toggle input { width: auto; }
+.pronunciation-preview { display: grid; gap: 6px; border: 1px solid rgba(138,180,255,.2); background: rgba(138,180,255,.05); border-radius: 9px; padding: 9px 10px; }
+.pronunciation-preview small { color: var(--faint); font-size: 8px; text-transform: uppercase; letter-spacing: .08em; }
+.pronunciation-preview p { margin: 4px 0 0; font-size: 11px; line-height: 1.6; color: var(--ink-soft); word-break: break-word; }
+.take-pronunciation { border-left: 2px solid rgba(138,180,255,.3); padding-left: 7px; }
+.take-pronunciation summary { color: var(--faint); font-size: 8px; cursor: pointer; }
+.take-pronunciation p { margin: 4px 0 0; color: var(--muted); font-size: 9px; line-height: 1.55; word-break: break-word; }
 .provider-strip { display: flex; flex-wrap: wrap; gap: 5px; }
 .provider-strip .chip { font-size: 8px; padding: 3px 6px; }
 .voice-selected { border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; display: grid; gap: 7px; background: rgba(255,255,255,.018); }

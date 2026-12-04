@@ -220,6 +220,24 @@ export type AsrResult = {
   at?: string;
 };
 
+export type PronunciationEntry = {
+  from: string;
+  to: string;
+  note?: string;
+  enabled: boolean;
+};
+
+export type PronunciationLexicon = {
+  schema: 'openstudio.pronunciation/1';
+  entries: PronunciationEntry[];
+};
+
+export type PronunciationReplacement = {
+  from: string;
+  to: string;
+  count: number;
+};
+
 export type VoiceTake = {
   id: string;
   voiceTemplateId: string;
@@ -228,6 +246,10 @@ export type VoiceTake = {
   voiceId: string;
   text: string;
   textHash: string;
+  spokenText?: string;
+  spokenTextHash?: string;
+  lexiconHash?: string;
+  pronunciation: PronunciationReplacement[];
   audioPath: string;
   duration: number;
   timingSource: string;
@@ -819,7 +841,13 @@ export type Snapshot = {
   script: string;
   timeline: Timeline;
   brand: Record<string, unknown>;
-  voice: { catalog: VoiceTemplate[]; selectedVoiceId: string | null; takes: VoiceTake[] };
+  voice: {
+    catalog: VoiceTemplate[];
+    selectedVoiceId: string | null;
+    takes: VoiceTake[];
+    lexicon: PronunciationLexicon;
+    lexiconHash: string;
+  };
   covers: { variants: CoverVariant[]; selection: CoverSelection | null };
   gates: GateRun[];
   signoffs: Array<{ id: string; boundRevision: string; boundHashes: string[]; at: string }>;
@@ -905,7 +933,7 @@ export const API_TOKEN =
   (import.meta.env.VITE_OPENSTUDIO_TOKEN as string | undefined) ??
   'dev-local-token';
 export const PLATFORM = native?.platform ?? 'web';
-export const EXPECTED_CONTRACT_VERSION = '2026-12-03.1';
+export const EXPECTED_CONTRACT_VERSION = '2026-12-04.1';
 
 export function mediaUrl(relative: string) {
   const base = API_BASE.replace(/\/api\/v1$/, '');
@@ -1130,6 +1158,33 @@ export const api = {
     input: { baseRevision: string; text: string; voiceTemplateId: string; actor?: string; kind?: 'human' | 'agent' },
   ) =>
     request<{ snapshot: Snapshot; take: VoiceTake }>(`/projects/${encodeURIComponent(id)}/voice/synthesize`, json(input)),
+  voiceLexicon: (id: string) =>
+    request<{ lexicon: PronunciationLexicon; hash: string; affectedTakes: string[] }>(
+      `/projects/${encodeURIComponent(id)}/voice/lexicon`,
+    ),
+  updateVoiceLexicon: (
+    id: string,
+    input: { baseRevision: string; lexicon: PronunciationLexicon; actor?: string; kind?: 'human' | 'agent' },
+  ) =>
+    request<{
+      snapshot: Snapshot;
+      lexicon: PronunciationLexicon;
+      hash: string;
+      affectedTakes: string[];
+    }>(`/projects/${encodeURIComponent(id)}/voice/lexicon`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    }),
+  previewVoiceLexicon: (
+    id: string,
+    input: { text: string; lexicon: PronunciationLexicon },
+  ) =>
+    request<{
+      original: string;
+      spokenText: string;
+      replacements: PronunciationReplacement[];
+      hash: string;
+    }>(`/projects/${encodeURIComponent(id)}/voice/lexicon/preview`, json(input)),
   importVoice: (id: string, input: { baseRevision: string; text: string; filename: string; audioBase64: string }) =>
     request<{ snapshot: Snapshot; take: VoiceTake }>(`/projects/${encodeURIComponent(id)}/voice/import`, json(input)),
   approveTake: (id: string, takeId: string) =>

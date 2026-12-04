@@ -24,6 +24,7 @@
     "prepare:voicebox": "node scripts/prepare-voicebox-runtime.mjs",
     "prepare:asr": "node scripts/prepare-asr-runtime.mjs",
     "prepare:runtime": "npm run prepare:voicebox && npm run prepare:asr",
+    "test:smoke": "node scripts/smoke-ui.mjs",
     "package:mac": "npm run build && node scripts/package-macos.mjs",
     "package:ga": "OPENSTUDIO_GA=1 npm run build && OPENSTUDIO_GA=1 node scripts/package-macos.mjs"
   },
@@ -36,6 +37,7 @@
     "@types/react-dom": "^19.2.2",
     "@vitejs/plugin-react": "^5.1.0",
     "electron": "^44.4.0",
+    "playwright-core": "^1.65.2",
     "typescript": "^5.9.3",
     "vite": "^7.2.2"
   }

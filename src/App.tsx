@@ -18,6 +18,8 @@ import {
   type Platform,
   type PreflightReport,
   type ProjectSummary,
+  type PronunciationEntry,
+  type PronunciationLexicon,
   type Shot,
   type Snapshot,
   type Stage,
@@ -2104,6 +2106,14 @@ function VoicePanel({
   const [cloneText, setCloneText] = React.useState('');
   const [cloneFile, setCloneFile] = React.useState<File | null>(null);
   const [cloneConsent, setCloneConsent] = React.useState(false);
+  const [lexiconEntries, setLexiconEntries] = React.useState<PronunciationEntry[]>(
+    snapshot.voice.lexicon?.entries ?? [],
+  );
+  const [lexiconPreview, setLexiconPreview] = React.useState<{
+    spokenText: string;
+    replacements: Array<{ from: string; to: string; count: number }>;
+  } | null>(null);
+  const [lexiconFlash, setLexiconFlash] = React.useState('');
   const preferred = React.useMemo(
     () => {
       const matching = catalog.filter(
@@ -2161,6 +2171,15 @@ function VoicePanel({
   React.useEffect(() => {
     userPickedVoice.current = false;
     setVoiceId(snapshot.voice.selectedVoiceId ?? '');
+  }, [snapshot.manifest.id]);
+  React.useEffect(() => {
+    setLexiconEntries(
+      (snapshot.voice.lexicon?.entries ?? []).map((entry) => ({ ...entry })),
+    );
+    setLexiconPreview(null);
+  }, [snapshot.manifest.id, snapshot.voice.lexiconHash]);
+  React.useEffect(() => {
+    setLexiconFlash('');
   }, [snapshot.manifest.id]);
   React.useEffect(() => {
     if (userPickedVoice.current) return;
@@ -2302,6 +2321,69 @@ function VoicePanel({
       '下载本地 ASR 模型',
       () => api.downloadAsrModel(asrConsent),
       () => loadRuntime(),
+    );
+  const cleanLexiconEntries = (entries: PronunciationEntry[]) =>
+    entries.map((entry) => ({
+      from: entry.from.trim(),
+      to: entry.to.trim(),
+      note: entry.note?.trim() ?? '',
+      enabled: entry.enabled !== false,
+    }));
+  const lexiconDraft: PronunciationLexicon = {
+    schema: 'openstudio.pronunciation/1',
+    entries: cleanLexiconEntries(lexiconEntries),
+  };
+  const lexiconProblems: string[] = [];
+  const seenPronunciation = new Set<string>();
+  for (const [index, entry] of lexiconDraft.entries.entries()) {
+    if (!entry.from) lexiconProblems.push(`第 ${index + 1} 条缺少原词`);
+    if (!entry.to) lexiconProblems.push(`第 ${index + 1} 条缺少发音`);
+    if (entry.enabled && entry.from && seenPronunciation.has(entry.from)) {
+      lexiconProblems.push(`原词重复：${entry.from}`);
+    }
+    if (entry.enabled) seenPronunciation.add(entry.from);
+  }
+  const serverLexiconEntries = cleanLexiconEntries(snapshot.voice.lexicon?.entries ?? []);
+  const lexiconDirty =
+    JSON.stringify(lexiconDraft.entries) !== JSON.stringify(serverLexiconEntries);
+  const activeLexiconCount = lexiconDraft.entries.filter((entry) => entry.enabled).length;
+  const staleLexiconTakes = snapshot.voice.takes.filter(
+    (take) =>
+      Boolean(take.lexiconHash) &&
+      take.lexiconHash !== snapshot.voice.lexiconHash,
+  );
+  const saveLexicon = () =>
+    work(
+      '保存读音表',
+      () =>
+        api.updateVoiceLexicon(snapshot.manifest.id, {
+          baseRevision: snapshot.manifest.currentRevision,
+          lexicon: lexiconDraft,
+        }),
+      (result) => {
+        onSnapshot(result.snapshot);
+        setLexiconPreview(null);
+        setLexiconFlash(
+          result.affectedTakes.length
+            ? `已保存。${result.affectedTakes.length} 条旧配音已标记 stale，需要重新生成。`
+            : '已保存。此变更没有影响现有配音。',
+        );
+      },
+    );
+  const previewLexicon = () =>
+    work(
+      '预览发音文本',
+      () =>
+        api.previewVoiceLexicon(snapshot.manifest.id, {
+          text,
+          lexicon: lexiconDraft,
+        }),
+      (result) => {
+        setLexiconPreview({
+          spokenText: result.spokenText,
+          replacements: result.replacements,
+        });
+      },
     );
   return (
     <div className="panel-body">
@@ -2562,6 +2644,140 @@ function VoicePanel({
       <div className="voice-note">
         Voicebox 本地克隆与 OpenFilm 服务商音色共用同一 Provider 接口。缺失的 Provider、模型或 ASR 都会明确报错，不会静默换声。
       </div>
+      <details className="provider-connect pronunciation-card">
+        <summary>
+          读音覆盖 · {activeLexiconCount} 条启用
+          {staleLexiconTakes.length ? ` · ${staleLexiconTakes.length} 条配音待重生成` : ''}
+        </summary>
+        <div className="provider-connect-body">
+          <div className="callout">
+            只替换送入 TTS 的发音文本。脚本、分镜字幕和时间线都保持原文；保存后受影响的旧 take 会标记 stale。
+          </div>
+          {lexiconEntries.map((entry, index) => (
+            <div className="pronunciation-row" key={index}>
+              <label>
+                <span>原词</span>
+                <input
+                  value={entry.from}
+                  maxLength={40}
+                  placeholder="长资料"
+                  onChange={(event) =>
+                    setLexiconEntries((current) =>
+                      current.map((item, itemIndex) =>
+                        itemIndex === index ? { ...item, from: event.target.value } : item,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label>
+                <span>发音文本</span>
+                <input
+                  value={entry.to}
+                  maxLength={80}
+                  placeholder="cháng 资料"
+                  onChange={(event) =>
+                    setLexiconEntries((current) =>
+                      current.map((item, itemIndex) =>
+                        itemIndex === index ? { ...item, to: event.target.value } : item,
+                      ),
+                    )
+                  }
+                />
+              </label>
+              <label className="pronunciation-toggle">
+                <input
+                  type="checkbox"
+                  checked={entry.enabled !== false}
+                  onChange={(event) =>
+                    setLexiconEntries((current) =>
+                      current.map((item, itemIndex) =>
+                        itemIndex === index
+                          ? { ...item, enabled: event.target.checked }
+                          : item,
+                      ),
+                    )
+                  }
+                />
+                启用
+              </label>
+              <button
+                className="ghost tiny"
+                onClick={() =>
+                  setLexiconEntries((current) =>
+                    current.filter((_, itemIndex) => itemIndex !== index),
+                  )
+                }
+              >
+                删除
+              </button>
+            </div>
+          ))}
+          <div className="button-row">
+            <button
+              className="ghost"
+              onClick={() =>
+                setLexiconEntries((current) => [
+                  ...current,
+                  { from: '', to: '', note: '', enabled: true },
+                ])
+              }
+            >
+              + 添加词条
+            </button>
+            <button
+              className="primary"
+              disabled={
+                Boolean(busy) ||
+                !lexiconDirty ||
+                lexiconProblems.length > 0
+              }
+              onClick={() => void saveLexicon()}
+            >
+              保存读音表
+            </button>
+            <button
+              className="ghost"
+              disabled={Boolean(busy) || lexiconProblems.length > 0}
+              onClick={() => void previewLexicon()}
+            >
+              试读预览
+            </button>
+          </div>
+          {lexiconProblems.length ? (
+            <div className="runtime-error">{lexiconProblems.join(' · ')}</div>
+          ) : null}
+          {lexiconFlash && !lexiconDirty ? (
+            <div className="cover-confirmed-flash"><span>✓</span><b>{lexiconFlash}</b></div>
+          ) : null}
+          {lexiconPreview ? (
+            <div className="pronunciation-preview">
+              <div>
+                <small>实际送入 TTS</small>
+                <p>{lexiconPreview.spokenText || '（空文本）'}</p>
+              </div>
+              <div className="chip-row">
+                {lexiconPreview.replacements.length ? (
+                  lexiconPreview.replacements.map((item) => (
+                    <span className="chip muted" key={`${item.from}:${item.to}`}>
+                      {item.from} → {item.to} × {item.count}
+                    </span>
+                  ))
+                ) : (
+                  <span className="chip muted">没有命中词条</span>
+                )}
+              </div>
+            </div>
+          ) : null}
+          {staleLexiconTakes.length ? (
+            <div className="callout">
+              <b>读音表已变化。</b> 这些 take 仍可试听，但不再代表当前发音；批准和 G2 前请重新生成：
+              {' '}
+              {staleLexiconTakes.map((take) => take.id.slice(0, 8)).join('、')}
+            </div>
+          ) : null}
+        </div>
+      </details>
       {cloudProvider && selectedVoice ? (
         <label className="consent-row">
           <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
@@ -2632,7 +2848,21 @@ function VoicePanel({
                       ? 'ASR 对齐'
                       : '无时间戳'}
                 </small>
+                {take.pronunciation?.length ? (
+                  <small>
+                    读音覆盖 {take.pronunciation.reduce((sum, item) => sum + item.count, 0)} 处
+                    {take.lexiconHash && take.lexiconHash !== snapshot.voice.lexiconHash
+                      ? ' · 读音表已变更，需重新生成'
+                      : ''}
+                  </small>
+                ) : null}
                 {take.asr?.error ? <small className="bad-text">{take.asr.error}</small> : null}
+                {take.spokenText && take.spokenText !== take.text ? (
+                  <details className="take-pronunciation">
+                    <summary>查看实际发音文本</summary>
+                    <p>{take.spokenText}</p>
+                  </details>
+                ) : null}
                 <audio controls preload="metadata" src={projectMedia(snapshot, take.audioPath)} />
               </div>
               <div className="take-actions">
