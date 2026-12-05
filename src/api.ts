@@ -1075,6 +1075,7 @@ export type Snapshot = {
     title: string;
     stage: Stage;
     currentRevision: string;
+    format: { aspect: FilmAspect; width: number; height: number; fps: number; language: 'zh' };
     frozen: { scriptHash?: string; renderHash?: string; coverHash?: string; titleHash?: string };
     locks: { shots: string[]; covers: string[]; tracks: string[]; elements: string[] };
   };
@@ -1173,7 +1174,7 @@ export const API_TOKEN =
   (import.meta.env.VITE_OPENSTUDIO_TOKEN as string | undefined) ??
   'dev-local-token';
 export const PLATFORM = native?.platform ?? 'web';
-export const EXPECTED_CONTRACT_VERSION = '2026-12-05.3';
+export const EXPECTED_CONTRACT_VERSION = '2026-12-06.1';
 
 export function mediaUrl(relative: string) {
   const base = API_BASE.replace(/\/api\/v1$/, '');
@@ -1263,6 +1264,15 @@ export const api = {
     format?: { aspect?: FilmAspect; width?: number; height?: number; fps?: number };
   }) =>
     request<Snapshot>('/projects', json(input)),
+  createProjectVariant: (
+    id: string,
+    input: { baseRevision: string; aspect: FilmAspect; title?: string },
+  ) =>
+    request<{
+      project: Snapshot;
+      sourceProjectId: string;
+      sourceRevision: string;
+    }>(`/projects/${encodeURIComponent(id)}/variants`, json(input)),
   getProject: (id: string) => request<Snapshot>(`/projects/${encodeURIComponent(id)}`),
   updateScript: (
     id: string,

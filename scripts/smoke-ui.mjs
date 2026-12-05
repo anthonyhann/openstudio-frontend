@@ -205,6 +205,11 @@ async function main() {
       await page.locator('.pronunciation-row input').first().inputValue(),
       '长资料',
     );
+    await page.locator('.stage-nav button', { hasText: '脚本' }).click();
+    await page.getByRole('button', { name: '创建派生工程' }).click();
+    await page
+      .locator('.project-switcher option', { hasText: '16:9' })
+      .waitFor({ state: 'attached', timeout: 20_000 });
 
     assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join(' | ')}`);
     assert.deepEqual(consoleErrors, [], `console errors: ${consoleErrors.join(' | ')}`);

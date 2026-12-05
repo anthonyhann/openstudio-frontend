@@ -35,9 +35,11 @@ Full requirements: Node.js 22.18+, Google Chrome, `ffmpeg` and `ffprobe`. Local 
 
 The new-project form lets you choose 9:16, 16:9 or 1:1. Native templates are eligible in all three aspects, and Native Shot text layers auto-fit their boxes when the composition changes shape.
 
+The Script stage can create a `FORMAT VARIANT`: an independent project in another aspect with the same script, voice, assets and Brand Kit. Signoffs, covers, renders, candidates and predictions intentionally start fresh.
+
 **For AI agents:** paste this into your coding agent:
 
-> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-05.3` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
+> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-06.1` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
 
 ## Run in development
 
@@ -162,7 +164,7 @@ Models and Voicebox profiles live under Electron userData (`voicebox/` and `asr-
 
 ## Safety and versioning
 
-- The renderer rejects an API whose `contractVersion` does not match `2026-12-05.3`.
+- The renderer rejects an API whose `contractVersion` does not match `2026-12-06.1`.
 - Provider keys are stored by the backend, never in the renderer or project files.
 - The packaged page uses a local-only CSP.
 - External Agents get the backend MCP surface, not owner signoff, cover selection or publish controls.

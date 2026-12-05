@@ -645,6 +645,7 @@ export function App() {
                 busy={busy}
                 work={work}
                 onSnapshot={setSnapshot}
+                onVariant={(next) => void refresh(next.manifest.id)}
                 onContinue={() => setView('storyboard')}
               />
             ) : null}
@@ -1543,12 +1544,14 @@ function ScriptPanel({
   busy,
   work,
   onSnapshot,
+  onVariant,
   onContinue,
 }: {
   snapshot: Snapshot;
   busy: string;
   work: Work;
   onSnapshot: (value: Snapshot) => void;
+  onVariant: (value: Snapshot) => void;
   onContinue: () => void;
 }) {
   const [title, setTitle] = React.useState(snapshot.manifest.title);
@@ -1557,6 +1560,9 @@ function ScriptPanel({
   const [editing, setEditing] = React.useState(false);
   const [unlockPrompt, setUnlockPrompt] = React.useState(false);
   const [savedHash, setSavedHash] = React.useState('');
+  const [variantAspect, setVariantAspect] = React.useState<FilmAspect>(
+    snapshot.manifest.format?.aspect === '9:16' ? '16:9' : '9:16',
+  );
   React.useEffect(() => {
     setTitle(snapshot.manifest.title);
     setScript(snapshot.script);
@@ -1573,6 +1579,7 @@ function ScriptPanel({
   React.useEffect(() => {
     setEditing(false);
     setUnlockPrompt(false);
+    setVariantAspect(snapshot.manifest.format?.aspect === '9:16' ? '16:9' : '9:16');
   }, [snapshot.manifest.id, snapshot.manifest.frozen.scriptHash]);
   const dirty = title !== snapshot.manifest.title || script !== snapshot.script;
   const frozenHash = snapshot.manifest.frozen.scriptHash;
@@ -1610,6 +1617,9 @@ function ScriptPanel({
           : dirty
             ? '当前有未保存修改。先保存并重排，保存后再冻结。'
             : '脚本还没有冻结。冻结后 G1 才能通过，并锁定当前脚本哈希。';
+  const variantOptions = (['9:16', '16:9', '1:1'] as FilmAspect[]).filter(
+    (aspect) => aspect !== snapshot.manifest.format.aspect,
+  );
   const resetEditing = () => {
     setTitle(snapshot.manifest.title);
     setScript(snapshot.script);
@@ -1757,6 +1767,41 @@ function ScriptPanel({
         {Object.entries(((snapshot.brand.colors as Record<string, string>) ?? {})).map(([name, value]) => (
           <div key={name}><i style={{ background: value }} /><small>{name}</small></div>
         ))}
+      </div>
+      <div className="variant-card">
+        <div>
+          <span className="section-label">FORMAT VARIANT</span>
+          <b>派生独立画幅工程</b>
+          <small>复制脚本、配音、素材和 Brand Kit；不复制签位、封面、渲染与候选。</small>
+        </div>
+        <div className="variant-actions">
+          <select
+            aria-label="目标画幅"
+            value={variantAspect}
+            onChange={(event) => setVariantAspect(event.target.value as FilmAspect)}
+          >
+            {variantOptions.map((aspect) => (
+              <option key={aspect} value={aspect}>{aspect}</option>
+            ))}
+          </select>
+          <button
+            className="ghost tiny"
+            disabled={Boolean(busy) || variantOptions.length === 0}
+            onClick={() =>
+              work(
+                `创建 ${variantAspect} 派生工程`,
+                () =>
+                  api.createProjectVariant(snapshot.manifest.id, {
+                    baseRevision: snapshot.manifest.currentRevision,
+                    aspect: variantAspect,
+                  }),
+                (result) => onVariant(result.project),
+              )
+            }
+          >
+            创建派生工程
+          </button>
+        </div>
       </div>
       <button className="next-stage" onClick={onContinue}>下一步 · 分镜 <span>→</span></button>
     </div>
