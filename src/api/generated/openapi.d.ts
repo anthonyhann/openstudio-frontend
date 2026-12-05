@@ -764,6 +764,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/shots/{shotId}/native-shot/auto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate a deterministic native code shot and create an isolated candidate. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/shots/{shotId}/native-shot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply a validated native shot DSL and create an isolated candidate. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/reference/structure-report": {
         parameters: {
             query?: never;
@@ -1989,6 +2057,49 @@ export interface components {
             warnings: string[];
             candidateId?: string;
             planHash?: string;
+        };
+        NativeShot: {
+            /** @constant */
+            schema: "openstudio.native-shot/1";
+            /** @default  */
+            summary: string;
+            background?: {
+                /** @enum {string} */
+                kind: "solid" | "gradient";
+                colors: string[];
+                angle?: number;
+            };
+            layers: {
+                id: string;
+                /** @enum {string} */
+                kind: "text" | "shape" | "line" | "badge";
+                box: {
+                    x: number;
+                    y: number;
+                    w: number;
+                    h: number;
+                };
+                text?: string;
+                /** @enum {string} */
+                shape?: "rect" | "circle";
+                fill?: string;
+                stroke?: string;
+                strokeWidth?: number;
+                radius?: number;
+                color?: string;
+                fontSize?: number;
+                fontWeight?: number;
+                /** @enum {string} */
+                align?: "left" | "center" | "right";
+                letterSpacing?: number;
+                lineHeight?: number;
+                opacity?: number;
+                rotate?: number;
+                /** @enum {string} */
+                enter?: "none" | "fade" | "rise" | "slide-left" | "slide-right" | "push" | "reveal";
+                delay?: number;
+                duration?: number;
+            }[];
         };
         ReferenceStructureReport: {
             /** @constant */

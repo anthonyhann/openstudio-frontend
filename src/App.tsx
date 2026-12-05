@@ -24,6 +24,7 @@ import {
   type Snapshot,
   type Stage,
   type MotionDocInput,
+  type NativeShotSpec,
   type TemplateInspect,
   type TemplatePlan,
   type TemplateInfo,
@@ -1787,6 +1788,11 @@ function StoryboardPanel({
   const [ranking, setRanking] = React.useState<TemplateRankingReport | null>(null);
   const [rankingError, setRankingError] = React.useState('');
   const [autoFit, setAutoFit] = React.useState<TemplateAutoFitReport | null>(null);
+  const [nativeDraft, setNativeDraft] = React.useState<{
+    shotId: string;
+    spec: NativeShotSpec;
+    candidate: Candidate;
+  } | null>(null);
   const templateSignature = templates.map((template) => template.id).join('|');
   const loadRanking = React.useCallback(
     async (source: 'auto' | 'timeline' | 'plan') => {
@@ -1842,6 +1848,9 @@ function StoryboardPanel({
   const selectedFit =
     selectedCapacity?.shots.find((item) => item.shotId === selected.id) ?? null;
   const autoFitTarget = recommended ?? selectedCapacity;
+  const existingNative = selected.visual?.nativeShot;
+  const displayedNative =
+    existingNative ?? (nativeDraft?.shotId === selected.id ? nativeDraft.spec : null);
   const rankingPreview = ranking
     ? [
         ...ranking.eligible.slice(0, 4),
@@ -1957,6 +1966,24 @@ function StoryboardPanel({
       },
     );
   };
+  const runNativeShot = () =>
+    work(
+      '生成原生代码镜头',
+      () =>
+        api.autoNativeShot(
+          snapshot.manifest.id,
+          selected.id,
+          snapshot.manifest.currentRevision,
+        ),
+      (result) => {
+        setNativeDraft({
+          shotId: selected.id,
+          spec: result.spec,
+          candidate: result.candidate,
+        });
+        onSnapshot(result.snapshot);
+      },
+    );
   const saveMotionTemplate = () => {
     if (!motionDoc) return;
     return work(
@@ -2156,6 +2183,41 @@ function StoryboardPanel({
           </>
         ) : null}
       </div>
+      <div className="native-code-entry">
+        <div>
+          <span className="section-label">NATIVE CODE FALLBACK</span>
+          <b>受约束图层 DSL · 不执行任意 JS</b>
+          <small>文字、形状、线条、徽标与入场动效；始终进入隔离候选。</small>
+        </div>
+        <button
+          className="ghost"
+          disabled={Boolean(busy) || locked}
+          onClick={() => void runNativeShot()}
+        >
+          {displayedNative ? '重新生成原生镜头' : '原生代码兜底'}
+        </button>
+      </div>
+      {locked ? <small className="agent-hint">镜头已锁定；解锁后才能替换原生代码。</small> : null}
+      {displayedNative ? (
+        <div className="native-code-report">
+          <div>
+            <span className="chip good">NATIVE CODE</span>
+            <b>{displayedNative.layers.length} layers</b>
+            <small>{displayedNative.background?.kind ?? 'no background'}</small>
+          </div>
+          <p>{displayedNative.summary || 'Deterministic native shot'}</p>
+          {!existingNative && nativeDraft?.shotId === selected.id ? (
+            <button
+              className="ghost tiny"
+              onClick={() => onPreviewCandidate(nativeDraft.candidate)}
+            >
+              在监看里对比候选
+            </button>
+          ) : (
+            <small className="good-text">当前正片已使用这个原生镜头。</small>
+          )}
+        </div>
+      ) : null}
       <div>
         <span className="section-label">模板 / LOOK</span>
         <div className="template-grid">

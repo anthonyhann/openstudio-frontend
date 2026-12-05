@@ -5,6 +5,7 @@ import type {
   CoverSelection,
   CoverVariant,
   GateRun,
+  NativeShotSpec,
   PronunciationLexicon,
   ReferenceStructureReport,
   RenderResult,
@@ -46,3 +47,4 @@ export type ReferenceStructureContract = Expect<
 export type TemplateAutoFitContract = Expect<
   Extends<Generated['TemplateAutoFitReport'], TemplateAutoFitReport>
 >;
+export type NativeShotContract = Expect<Extends<Generated['NativeShot'], NativeShotSpec>>;

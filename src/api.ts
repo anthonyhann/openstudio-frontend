@@ -25,6 +25,40 @@ export type ShotMotion = {
   transitionDuration: number;
 };
 
+export type NativeShotLayer = {
+  id: string;
+  kind: 'text' | 'shape' | 'line' | 'badge';
+  box: { x: number; y: number; w: number; h: number };
+  text?: string;
+  shape?: 'rect' | 'circle';
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  radius?: number;
+  color?: string;
+  fontSize?: number;
+  fontWeight?: number;
+  align?: 'left' | 'center' | 'right';
+  letterSpacing?: number;
+  lineHeight?: number;
+  opacity?: number;
+  rotate?: number;
+  enter?: 'none' | 'fade' | 'rise' | 'slide-left' | 'slide-right' | 'push' | 'reveal';
+  delay?: number;
+  duration?: number;
+};
+
+export type NativeShotSpec = {
+  schema: 'openstudio.native-shot/1';
+  summary: string;
+  background?: {
+    kind: 'solid' | 'gradient';
+    colors: string[];
+    angle?: number;
+  };
+  layers: NativeShotLayer[];
+};
+
 export type ProjectSummary = {
   id: string;
   title: string;
@@ -48,6 +82,7 @@ export type Shot = {
   chapter?: string;
   visual?: Record<string, unknown> & {
     cues?: Array<{ t0: number; t1: number; text: string }>;
+    nativeShot?: NativeShotSpec;
   };
   reference?: {
     referenceShotIds: string[];
@@ -1137,7 +1172,7 @@ export const API_TOKEN =
   (import.meta.env.VITE_OPENSTUDIO_TOKEN as string | undefined) ??
   'dev-local-token';
 export const PLATFORM = native?.platform ?? 'web';
-export const EXPECTED_CONTRACT_VERSION = '2026-12-05.1';
+export const EXPECTED_CONTRACT_VERSION = '2026-12-05.2';
 
 export function mediaUrl(relative: string) {
   const base = API_BASE.replace(/\/api\/v1$/, '');
@@ -1286,6 +1321,28 @@ export const api = {
       candidate: Candidate | null;
       snapshot: Snapshot;
     }>(`/projects/${encodeURIComponent(id)}/templates/auto-fit`, json(input)),
+  autoNativeShot: (id: string, shotId: string, baseRevision: string) =>
+    request<{
+      spec: NativeShotSpec;
+      candidate: Candidate;
+      snapshot: Snapshot;
+    }>(
+      `/projects/${encodeURIComponent(id)}/shots/${encodeURIComponent(shotId)}/native-shot/auto`,
+      json({ baseRevision }),
+    ),
+  applyNativeShot: (
+    id: string,
+    shotId: string,
+    input: { baseRevision: string; spec: NativeShotSpec },
+  ) =>
+    request<{
+      spec: NativeShotSpec;
+      candidate: Candidate;
+      snapshot: Snapshot;
+    }>(
+      `/projects/${encodeURIComponent(id)}/shots/${encodeURIComponent(shotId)}/native-shot`,
+      json(input),
+    ),
   templateLibrary: () => request<{ templates: TemplateLibraryEntry[] }>('/templates/library'),
   importTemplateLibrary: (motionDoc: MotionDocInput) =>
     request<{ entry: TemplateLibraryEntry; inspect: TemplateInspect }>(

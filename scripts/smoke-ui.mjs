@@ -178,6 +178,8 @@ async function main() {
     await page.locator('.autofit-report .chip', { hasText: 'ready' }).waitFor();
     await page.locator('.agent-head').click();
     await page.locator('.agent-body').getByText(/模板排序：/).waitFor({ timeout: 20_000 });
+    await page.getByRole('button', { name: '原生代码兜底' }).click();
+    await page.locator('.native-code-report').waitFor({ timeout: 20_000 });
 
     await page.locator('.stage-nav button', { hasText: '配音' }).click();
     await page.locator('.pronunciation-card summary').click();
