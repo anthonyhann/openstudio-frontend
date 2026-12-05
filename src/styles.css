@@ -341,6 +341,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .native-code-entry > div { display: grid; gap: 2px; min-width: 0; }
 .native-code-entry b { font-size: 9px; font-weight: 550; }
 .native-code-entry small { color: var(--faint); font-size: 8px; line-height: 1.45; }
+.native-code-actions { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
 .native-code-report { display: grid; gap: 5px; border: 1px solid rgba(94,234,212,.22); border-radius: 9px; padding: 8px 9px; background: rgba(94,234,212,.035); }
 .native-code-report > div:first-child { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .native-code-report b { font-size: 9px; font-weight: 550; }

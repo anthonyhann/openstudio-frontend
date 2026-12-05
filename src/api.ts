@@ -961,7 +961,8 @@ export type AgentRun = {
   schema: 'openstudio.agent-run/1';
   id: string;
   projectId: string;
-  intent: 'storyboard';
+  intent: 'storyboard' | 'native-shot';
+  shotId?: string;
   mode: 'treatment' | 'resegment';
   baseRevision: string;
   status: 'running' | 'ready' | 'failed';
@@ -1172,7 +1173,7 @@ export const API_TOKEN =
   (import.meta.env.VITE_OPENSTUDIO_TOKEN as string | undefined) ??
   'dev-local-token';
 export const PLATFORM = native?.platform ?? 'web';
-export const EXPECTED_CONTRACT_VERSION = '2026-12-05.2';
+export const EXPECTED_CONTRACT_VERSION = '2026-12-05.3';
 
 export function mediaUrl(relative: string) {
   const base = API_BASE.replace(/\/api\/v1$/, '');
@@ -1389,6 +1390,19 @@ export const api = {
   ) =>
     request<{ run: AgentRun; candidate: Candidate; snapshot: Snapshot }>(
       `/projects/${encodeURIComponent(id)}/agent/storyboard`,
+      json(input),
+    ),
+  agentNativeShot: (
+    id: string,
+    input: { baseRevision: string; shotId: string; instructions?: string },
+  ) =>
+    request<{
+      run: AgentRun;
+      spec: NativeShotSpec;
+      candidate: Candidate;
+      snapshot: Snapshot;
+    }>(
+      `/projects/${encodeURIComponent(id)}/agent/native-shot`,
       json(input),
     ),
   reference: (id: string) => request<ReferenceState>(`/projects/${encodeURIComponent(id)}/reference`),

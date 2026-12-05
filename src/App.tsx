@@ -1792,6 +1792,8 @@ function StoryboardPanel({
     shotId: string;
     spec: NativeShotSpec;
     candidate: Candidate;
+    source: 'auto' | 'agent';
+    run?: AgentRun;
   } | null>(null);
   const templateSignature = templates.map((template) => template.id).join('|');
   const loadRanking = React.useCallback(
@@ -1980,6 +1982,27 @@ function StoryboardPanel({
           shotId: selected.id,
           spec: result.spec,
           candidate: result.candidate,
+          source: 'auto',
+        });
+        onSnapshot(result.snapshot);
+      },
+    );
+  const runAgentNativeShot = () =>
+    work(
+      'Agent 生成原生镜头',
+      () =>
+        api.agentNativeShot(snapshot.manifest.id, {
+          baseRevision: snapshot.manifest.currentRevision,
+          shotId: selected.id,
+          instructions: '优先使用模板排序、逐镜容量和参考结构；屏幕文字克制，强对比。',
+        }),
+      (result) => {
+        setNativeDraft({
+          shotId: selected.id,
+          spec: result.spec,
+          candidate: result.candidate,
+          source: 'agent',
+          run: result.run,
         });
         onSnapshot(result.snapshot);
       },
@@ -2189,23 +2212,42 @@ function StoryboardPanel({
           <b>受约束图层 DSL · 不执行任意 JS</b>
           <small>文字、形状、线条、徽标与入场动效；始终进入隔离候选。</small>
         </div>
-        <button
-          className="ghost"
-          disabled={Boolean(busy) || locked}
-          onClick={() => void runNativeShot()}
-        >
-          {displayedNative ? '重新生成原生镜头' : '原生代码兜底'}
-        </button>
+        <div className="native-code-actions">
+          <button
+            className="ghost"
+            disabled={Boolean(busy) || locked}
+            onClick={() => void runNativeShot()}
+          >
+            {displayedNative ? '重新生成兜底' : '原生代码兜底'}
+          </button>
+          <button
+            className="ghost"
+            disabled={Boolean(busy) || locked}
+            onClick={() => void runAgentNativeShot()}
+          >
+            Agent 原生镜头
+          </button>
+        </div>
       </div>
       {locked ? <small className="agent-hint">镜头已锁定；解锁后才能替换原生代码。</small> : null}
       {displayedNative ? (
         <div className="native-code-report">
           <div>
             <span className="chip good">NATIVE CODE</span>
+            {nativeDraft?.shotId === selected.id ? (
+              <span className={`chip ${nativeDraft.source === 'agent' ? 'warn' : 'muted'}`}>
+                {nativeDraft.source === 'agent' ? 'AGENT' : 'AUTO'}
+              </span>
+            ) : null}
             <b>{displayedNative.layers.length} layers</b>
             <small>{displayedNative.background?.kind ?? 'no background'}</small>
           </div>
           <p>{displayedNative.summary || 'Deterministic native shot'}</p>
+          {nativeDraft?.run ? (
+            <small>
+              {nativeDraft.run.status} · {nativeDraft.run.attempts} 次生成 · {nativeDraft.run.provider.model}
+            </small>
+          ) : null}
           {!existingNative && nativeDraft?.shotId === selected.id ? (
             <button
               className="ghost tiny"
@@ -4650,7 +4692,11 @@ function AgentPanel({
                   {latestRun.status}
                 </span>
                 <small>
-                  {latestRun.mode === 'resegment' ? '重分段' : '视觉处理'} · {latestRun.provider.model} · {latestRun.attempts} 次生成
+                  {latestRun.intent === 'native-shot'
+                    ? `原生镜头${latestRun.shotId ? ` · ${latestRun.shotId}` : ''}`
+                    : latestRun.mode === 'resegment'
+                      ? '重分段'
+                      : '视觉处理'} · {latestRun.provider.model} · {latestRun.attempts} 次生成
                 </small>
               </div>
               <p>{latestRun.error ?? latestRun.message}</p>
