@@ -70,12 +70,12 @@ code, .mono { font-family: "SF Mono", Menlo, monospace; }
 .new-project-fields { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: 24px; background: rgba(14,16,23,.72); backdrop-filter: blur(18px); }
 .new-project label, .field { display: grid; gap: 8px; }
 .new-project label > span, .field > span { font-size: 11px; color: var(--muted); letter-spacing: .04em; }
-.new-project input, .new-project textarea, .field input, .field textarea, .field select, .project-switcher select, .cover-platforms select {
+.new-project input, .new-project textarea, .new-project select, .field input, .field textarea, .field select, .project-switcher select, .cover-platforms select {
   width: 100%; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2);
   color: var(--text); padding: 11px 12px; outline: none; transition: border-color .18s ease, background .18s ease;
 }
 .new-project textarea, .field textarea { resize: vertical; line-height: 1.65; }
-.new-project input:focus, .new-project textarea:focus, .field input:focus, .field textarea:focus, .field select:focus { border-color: rgba(255,122,69,.55); background: #171a24; }
+.new-project input:focus, .new-project textarea:focus, .new-project select:focus, .field input:focus, .field textarea:focus, .field select:focus { border-color: rgba(255,122,69,.55); background: #171a24; }
 .button-row { display: flex; flex-wrap: wrap; gap: 9px; }
 button, .button {
   border: 1px solid transparent; border-radius: 10px; padding: 9px 13px; cursor: pointer;

@@ -13,6 +13,7 @@ import {
   type CoverVariant,
   type Candidate,
   type Diagnostics,
+  type FilmAspect,
   type GateId,
   type GateRun,
   type Platform,
@@ -395,8 +396,8 @@ export function App() {
       setSelectedShotId(next.timeline.shots[0]?.id ?? '');
     });
 
-  const createProject = (title: string, script: string) =>
-    work('创建工程', () => api.createProject({ title, script }), async (next) => {
+  const createProject = (title: string, script: string, aspect: FilmAspect = '9:16') =>
+    work('创建工程', () => api.createProject({ title, script, format: { aspect } }), async (next) => {
       setSnapshot(next);
       setView('script');
       setSelectedShotId(next.timeline.shots[0]?.id ?? '');
@@ -923,8 +924,15 @@ function Brand() {
   );
 }
 
-function NewProject({ onCreate, busy }: { onCreate: (title: string, script: string) => void; busy: string }) {
+function NewProject({
+  onCreate,
+  busy,
+}: {
+  onCreate: (title: string, script: string, aspect: FilmAspect) => void;
+  busy: string;
+}) {
   const [title, setTitle] = React.useState('把一条口播做成片');
+  const [aspect, setAspect] = React.useState<FilmAspect>('9:16');
   const [script, setScript] = React.useState(
     '先说问题：AI 能生成片子，但人为什么还要接手？\n\n再说判断：真正缺的不是生成，而是同一份工程里，人和 Agent 都能继续改。\n\n最后给做法：脚本冻结、配音实测、模板优先、封面单独过门。',
   );
@@ -939,8 +947,16 @@ function NewProject({ onCreate, busy }: { onCreate: (title: string, script: stri
           <span>口播初稿</span>
           <textarea value={script} onChange={(event) => setScript(event.target.value)} rows={8} />
         </label>
+        <label>
+          <span>画幅</span>
+          <select value={aspect} onChange={(event) => setAspect(event.target.value as FilmAspect)}>
+            <option value="9:16">9:16 · 竖屏口播</option>
+            <option value="16:9">16:9 · 横屏讲解</option>
+            <option value="1:1">1:1 · 方屏</option>
+          </select>
+        </label>
       </div>
-      <button className="primary large" disabled={Boolean(busy)} onClick={() => onCreate(title, script)}>
+      <button className="primary large" disabled={Boolean(busy)} onClick={() => onCreate(title, script, aspect)}>
         创建工程 <span>↗</span>
       </button>
     </div>

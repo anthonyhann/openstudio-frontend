@@ -1257,7 +1257,11 @@ export const api = {
       json({}),
     ),
   listProjects: () => request<{ projects: ProjectSummary[] }>('/projects'),
-  createProject: (input: { title: string; script?: string }) =>
+  createProject: (input: {
+    title: string;
+    script?: string;
+    format?: { aspect?: FilmAspect; width?: number; height?: number; fps?: number };
+  }) =>
     request<Snapshot>('/projects', json(input)),
   getProject: (id: string) => request<Snapshot>(`/projects/${encodeURIComponent(id)}`),
   updateScript: (

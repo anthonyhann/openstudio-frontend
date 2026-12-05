@@ -33,6 +33,8 @@ cd ../openstudio-frontend && npm ci && npm run build && npm run start:electron
 
 Full requirements: Node.js 22.18+, Google Chrome, `ffmpeg` and `ffprobe`. Local Voicebox/Whisper runtimes are optional and installed separately with `npm run prepare:runtime`.
 
+The new-project form lets you choose 9:16, 16:9 or 1:1. Native templates are eligible in all three aspects, and Native Shot text layers auto-fit their boxes when the composition changes shape.
+
 **For AI agents:** paste this into your coding agent:
 
 > Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-05.3` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
