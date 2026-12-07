@@ -14,6 +14,7 @@ import {
   type Candidate,
   type Diagnostics,
   type FilmAspect,
+  type FamilyPublishPackage,
   type GateId,
   type GateRun,
   type Platform,
@@ -4355,6 +4356,11 @@ function PublishPanel({
   const [preflightError, setPreflightError] = React.useState('');
   const [matrix, setMatrix] = React.useState<PlatformMatrixReport | null>(null);
   const [matrixError, setMatrixError] = React.useState('');
+  const [familyPackage, setFamilyPackage] = React.useState<{
+    path: string;
+    manifest: FamilyPublishPackage;
+  } | null>(null);
+  const [familyError, setFamilyError] = React.useState('');
   const prediction = snapshot.content.prediction;
   const predictionStale = Boolean(
     prediction &&
@@ -4389,12 +4395,23 @@ function PublishPanel({
       setMatrixError(errorMessage(reason));
     }
   }, [snapshot.manifest.id]);
+  const loadFamilyPackage = React.useCallback(async () => {
+    setFamilyError('');
+    try {
+      const result = await api.platformPackage(snapshot.manifest.id);
+      setFamilyPackage(result.package);
+    } catch (reason) {
+      setFamilyError(errorMessage(reason));
+    }
+  }, [snapshot.manifest.id]);
   React.useEffect(() => {
     void loadPreflight();
     void loadMatrix();
+    void loadFamilyPackage();
   }, [
     loadPreflight,
     loadMatrix,
+    loadFamilyPackage,
     snapshot.manifest.currentRevision,
     snapshot.render?.outputHash,
     snapshot.covers.selection?.boundCoverHash,
@@ -4420,6 +4437,30 @@ function PublishPanel({
           aspect,
         }),
       (result) => onOpenProject(result.project.manifest.id),
+    );
+  const familyBlockedStatuses = new Set([
+    'needs-project',
+    'needs-render',
+    'needs-cover',
+    'needs-signoff',
+    'needs-prediction',
+  ]);
+  const familySelected = matrix?.platforms.filter((entry) =>
+    platforms.includes(entry.platform),
+  ) ?? [];
+  const familyBlockedEntries = familySelected.filter((entry) =>
+    familyBlockedStatuses.has(entry.status),
+  );
+  const familyBlocked =
+    !matrix || !platforms.length || familyBlockedEntries.length > 0;
+  const createFamilyPackage = () =>
+    work(
+      '生成平台级发布包',
+      () => api.createPlatformPackage(snapshot.manifest.id, platforms),
+      (result) => {
+        setFamilyPackage(result);
+        setFamilyError('');
+      },
     );
   return (
     <div className="panel-body">
@@ -4485,9 +4526,55 @@ function PublishPanel({
                 </div>
               ))}
             </div>
+            <div className="family-package-action">
+              <button
+                className="primary"
+                disabled={Boolean(busy) || familyBlocked}
+                onClick={() => void createFamilyPackage()}
+              >
+                生成平台级发布包 · {platforms.length} 平台
+              </button>
+              <small>
+                {familyBlockedEntries.length
+                  ? `先处理：${familyBlockedEntries
+                      .map((entry) => `${PLATFORM_LABEL[entry.platform]}=${matrixStatusLabel[entry.status] ?? entry.status}`)
+                      .join(' / ')}`
+                  : '每个平台使用各自画幅工程的终片、封面和文案。'}
+              </small>
+            </div>
           </>
         ) : null}
+        {familyError ? <div className="bad-text">{familyError}</div> : null}
       </div>
+      {familyPackage ? (
+        <div className="package-card family-package-card">
+          <div className="still-head">
+            <span className="section-label">FAMILY PACKAGE READY</span>
+            <span className="chip good">{Object.keys(familyPackage.manifest.platforms).length} 平台</span>
+          </div>
+          <code>{familyPackage.path}</code>
+          <div className="family-platform-chips">
+            {Object.values(familyPackage.manifest.platforms).map((entry) => (
+              <span className="chip muted" key={entry.platform}>
+                {PLATFORM_LABEL[entry.platform as Platform] ?? entry.platform} · {entry.aspect} · {entry.projectTitle}
+              </span>
+            ))}
+          </div>
+          <div className="button-row">
+            <button className="ghost" onClick={() => void navigator.clipboard?.writeText(familyPackage.path)}>
+              复制家族包路径
+            </button>
+            {window.openstudio?.revealPath ? (
+              <button
+                className="ghost"
+                onClick={() => void window.openstudio?.revealPath?.(familyPackage.path)}
+              >
+                在 Finder 中显示
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       <div className="preflight-card">
         <div className="still-head">
           <span className="section-label">PREFLIGHT / NO PUBLISH API</span>

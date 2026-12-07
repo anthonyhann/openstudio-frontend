@@ -39,9 +39,11 @@ The Script stage can create a `FORMAT VARIANT`: an independent project in anothe
 
 The Publish stage shows a `PLATFORM RELEASE MATRIX`: each platform is mapped to its preferred project/aspect, current readiness, and a one-click action to create or open the needed format variant.
 
+`生成平台级发布包` packages each selected platform from its resolved project: per-platform video, approved cover, metadata, revision and prediction hashes. The family package is written once under the root project and can be revealed from Finder.
+
 **For AI agents:** paste this into your coding agent:
 
-> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-07.1` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
+> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-07.2` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
 
 ## Run in development
 
@@ -166,7 +168,7 @@ Models and Voicebox profiles live under Electron userData (`voicebox/` and `asr-
 
 ## Safety and versioning
 
-- The renderer rejects an API whose `contractVersion` does not match `2026-12-07.1`.
+- The renderer rejects an API whose `contractVersion` does not match `2026-12-07.2`.
 - Provider keys are stored by the backend, never in the renderer or project files.
 - The packaged page uses a local-only CSP.
 - External Agents get the backend MCP surface, not owner signoff, cover selection or publish controls.

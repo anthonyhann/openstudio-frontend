@@ -1166,6 +1166,39 @@ export type PlatformMatrixReport = {
   summary: { platforms: number; ready: number; needsProject: number; needsWork: number };
 };
 
+export type FamilyPlatformPackage = {
+  platform: string;
+  projectId: string;
+  projectTitle: string;
+  aspect: string;
+  revision: string;
+  renderHash: string;
+  coverHash: string;
+  predictionId: string;
+  video: string;
+  cover: string;
+  metadata: string;
+  preset: { aspect: string; titleLimit: number; maxSeconds: number };
+};
+
+export type FamilyPublishPackage = {
+  schema: 'openstudio.family-publish-package/1';
+  createdAt: string;
+  rootProjectId: string;
+  sourceProjectId: string;
+  projects: Array<{
+    id: string;
+    title: string;
+    aspect: string;
+    revision: string;
+    renderHash: string;
+    coverHash: string;
+    predictionId: string;
+  }>;
+  platforms: Record<string, FamilyPlatformPackage>;
+  note: string;
+};
+
 export type PreflightReport = {
   schema: 'openstudio.preflight/1';
   projectId: string;
@@ -1225,7 +1258,7 @@ export const API_TOKEN =
   (import.meta.env.VITE_OPENSTUDIO_TOKEN as string | undefined) ??
   'dev-local-token';
 export const PLATFORM = native?.platform ?? 'web';
-export const EXPECTED_CONTRACT_VERSION = '2026-12-07.1';
+export const EXPECTED_CONTRACT_VERSION = '2026-12-07.2';
 
 export function mediaUrl(relative: string) {
   const base = API_BASE.replace(/\/api\/v1$/, '');
@@ -1611,6 +1644,15 @@ export const api = {
     request<PreflightReport>(`/projects/${encodeURIComponent(id)}/preflight`),
   platformMatrix: (id: string) =>
     request<PlatformMatrixReport>(`/projects/${encodeURIComponent(id)}/platform-matrix`),
+  platformPackage: (id: string) =>
+    request<{ package: { path: string; manifest: FamilyPublishPackage } | null }>(
+      `/projects/${encodeURIComponent(id)}/platform-matrix/package`,
+    ),
+  createPlatformPackage: (id: string, platforms: Platform[]) =>
+    request<{ path: string; manifest: FamilyPublishPackage }>(
+      `/projects/${encodeURIComponent(id)}/platform-matrix/package`,
+      json({ platforms }),
+    ),
   recordPublish: (id: string, input: { platform: string; url: string; publishedAt?: string }) =>
     request<Record<string, unknown>>(`/projects/${encodeURIComponent(id)}/content/publish`, json(input)),
   appendRetro: (id: string, retro: Record<string, unknown>) =>

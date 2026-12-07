@@ -332,6 +332,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/platform-matrix/package": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the latest family publish package across aspect variants. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /** Build a family publish package with per-platform video, cover and metadata. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/timeline": {
         parameters: {
             query?: never;
@@ -2269,6 +2321,43 @@ export interface components {
                 needsProject: number;
                 needsWork: number;
             };
+        };
+        FamilyPublishPackage: {
+            /** @constant */
+            schema: "openstudio.family-publish-package/1";
+            createdAt: string;
+            rootProjectId: string;
+            sourceProjectId: string;
+            projects: {
+                id: string;
+                title: string;
+                aspect: string;
+                revision: string;
+                renderHash: string;
+                coverHash: string;
+                predictionId: string;
+            }[];
+            platforms: {
+                [key: string]: {
+                    platform: string;
+                    projectId: string;
+                    projectTitle: string;
+                    aspect: string;
+                    revision: string;
+                    renderHash: string;
+                    coverHash: string;
+                    predictionId: string;
+                    video: string;
+                    cover: string;
+                    metadata: string;
+                    preset: {
+                        aspect: string;
+                        titleLimit: number;
+                        maxSeconds: number;
+                    };
+                };
+            };
+            note: string;
         };
         ReferenceStructureReport: {
             /** @constant */
