@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -172,12 +172,33 @@ async function main() {
     await page.locator('.diagnostics-modal button', { hasText: '关闭' }).click();
 
     await page.locator('.stage-nav button', { hasText: '分镜' }).click();
+    await page.locator('.style-pack-card .style-pack-tile').first().waitFor({ timeout: 20_000 });
+    await page.locator('.style-pack-card .style-pack-tile').first().click();
+    await page.locator('.style-pack-detail .style-pack-title').waitFor({ timeout: 20_000 });
+    await page.locator('.style-pack-template').click();
+    await page.locator('.style-pack-beats').waitFor({ timeout: 10_000 });
+    await page.locator('.style-catalog summary').click();
+    await page.locator('.style-catalog-list > button').first().waitFor({ timeout: 10_000 });
+    assert.ok(
+      (await page.locator('.style-catalog-list > button').count()) >= 6,
+      'style catalog browser is empty',
+    );
+    await page.locator('.style-catalog-filters input').fill('HUD');
+    await page
+      .locator('.style-catalog-list > button')
+      .filter({ hasText: '赛博朋克 HUD' })
+      .waitFor({ timeout: 10_000 });
     await page.locator('.ranking-card .ranking-top').waitFor({ timeout: 20_000 });
     await page.getByRole('button', { name: '自动拆镜适配' }).click();
     await page.locator('.autofit-report').waitFor({ timeout: 20_000 });
     await page.locator('.autofit-report .chip', { hasText: 'ready' }).waitFor();
     await page.locator('.agent-head').click();
     await page.locator('.agent-body').getByText(/模板排序：/).waitFor({ timeout: 20_000 });
+    const styleSelect = page
+      .locator('.agent-body .field')
+      .filter({ hasText: '风格包（可选）' })
+      .locator('select');
+    assert.ok((await styleSelect.locator('option').count()) > 1, 'style pack selector is empty');
     await page.getByRole('button', { name: '原生代码兜底' }).click();
     await page.locator('.native-code-report').waitFor({ timeout: 20_000 });
 
@@ -212,6 +233,65 @@ async function main() {
       .waitFor({ state: 'attached', timeout: 20_000 });
     await page.locator('.stage-nav button', { hasText: '发布包' }).click();
     await page.getByText('PLATFORM RELEASE MATRIX').waitFor({ timeout: 20_000 });
+
+    const canvasDemo = join(dataDir, 'canvas-demo');
+    await mkdir(canvasDemo, { recursive: true });
+    await writeFile(
+      join(canvasDemo, 'index.html'),
+      `<!doctype html><html><head><link rel="stylesheet" href="style.css"></head>
+      <body style="margin:0;background:#071018"><canvas id="stage" width="640" height="360"></canvas>
+      <script type="module" src="film.js"></script></body></html>`,
+    );
+    await writeFile(
+      join(canvasDemo, 'film.js'),
+      `window.DEMO = { width: 640, height: 360, fps: 2, duration: 2 };
+      const data = await (await fetch('./data.json')).json();
+      window.renderAt = (t) => {
+        const ctx = document.getElementById('stage').getContext('2d');
+        ctx.fillStyle = data.color; ctx.fillRect(0, 0, 640, 360);
+        ctx.fillStyle = '#fff'; ctx.font = '32px sans-serif';
+        ctx.fillText(data.label + ' ' + t.toFixed(2), 40, 80);
+      };
+      window.__ready = true;`,
+    );
+    await writeFile(join(canvasDemo, 'style.css'), 'body { color: #fff; }');
+    await writeFile(
+      join(canvasDemo, 'data.json'),
+      JSON.stringify({ color: '#112233', label: 'smoke-import' }),
+    );
+    await page.locator('.stage-nav button', { hasText: '分镜' }).click();
+    await page.locator('.canvas-import input[type=file]').setInputFiles(canvasDemo);
+    await page.locator('.canvas-import-report').waitFor({ timeout: 20_000 });
+    await page
+      .locator('.canvas-import-summary')
+      .getByText('canvas-renderAt')
+      .waitFor({ timeout: 10_000 });
+    await page.getByRole('button', { name: '安装为渲染源' }).click();
+    await page
+      .locator('.canvas-import > summary')
+      .getByText('当前 · canvas-renderAt')
+      .waitFor({ timeout: 30_000 });
+    await frame.locator('#stage').waitFor({ timeout: 20_000 });
+    await page.waitForTimeout(600);
+    const canvasScreenshot = join(dataDir, 'canvas-preview.png');
+    await page.locator('.preview-frame').screenshot({ path: canvasScreenshot });
+    const canvasProbe = await runFile('ffprobe', [
+      '-v',
+      'error',
+      '-f',
+      'lavfi',
+      '-i',
+      `movie=${canvasScreenshot},signalstats`,
+      '-show_entries',
+      'frame_tags=lavfi.signalstats.YAVG',
+      '-of',
+      'default=nw=1:nk=1',
+    ]);
+    const canvasLuma = Number(String(canvasProbe.stdout).trim().split('\n')[0]);
+    assert.ok(
+      Number.isFinite(canvasLuma) && canvasLuma > 1,
+      `imported canvas preview looks black (YAVG=${canvasProbe.stdout.trim()})`,
+    );
 
     assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join(' | ')}`);
     assert.deepEqual(consoleErrors, [], `console errors: ${consoleErrors.join(' | ')}`);

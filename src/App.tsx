@@ -10,6 +10,7 @@ import {
   projectEventsUrl,
   type AgentConfig,
   type AgentRun,
+  type CanvasImportReport,
   type CoverVariant,
   type Candidate,
   type Diagnostics,
@@ -26,6 +27,8 @@ import {
   type Shot,
   type Snapshot,
   type Stage,
+  type StylePack,
+  type StylePackRecommendation,
   type MotionDocInput,
   type NativeShotSpec,
   type TemplateInspect,
@@ -33,6 +36,7 @@ import {
   type TemplateInfo,
   type TemplateAutoFitReport,
   type TemplateRankingReport,
+  type Timeline,
   type VoiceProviderStatus,
   type VoiceRuntime,
   type VoiceTemplate,
@@ -180,6 +184,54 @@ function shortHash(value: string) {
   return (hash >>> 0).toString(36);
 }
 
+async function fileToBase64(file: File) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  const chunk = 0x8000;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
+  }
+  return btoa(binary);
+}
+
+function canvasPath(file: File, root: string) {
+  const raw = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
+  const normalized = raw.replace(/\\/g, '/').replace(/^\/+/, '');
+  return root && normalized.startsWith(`${root}/`) ? normalized.slice(root.length + 1) : normalized;
+}
+
+function resizeTimelineForCanvas(
+  timeline: Timeline,
+  metadata: CanvasImportReport['metadata'],
+): Timeline {
+  const duration = Math.max(0.5, metadata.duration);
+  const weights = timeline.shots.map((shot) => Math.max(0.001, shot.t1 - shot.t0));
+  const total = weights.reduce((sum, value) => sum + value, 0) || 1;
+  let cursor = 0;
+  const shots = timeline.shots.map((shot, index) => {
+    const last = index === timeline.shots.length - 1;
+    const t0 = cursor;
+    const end = last
+      ? duration
+      : Math.min(duration - 0.01, cursor + (weights[index]! / total) * duration);
+    const t1 = Math.max(t0 + 0.01, end);
+    cursor = t1;
+    return {
+      ...shot,
+      t0: Math.round(t0 * 1000) / 1000,
+      t1: Math.round(t1 * 1000) / 1000,
+    };
+  });
+  return {
+    ...timeline,
+    width: metadata.width,
+    height: metadata.height,
+    fps: metadata.fps,
+    duration: Math.round(duration * 1000) / 1000,
+    shots,
+  };
+}
+
 export function App() {
   const [projects, setProjects] = React.useState<ProjectSummary[]>([]);
   const [snapshot, setSnapshot] = React.useState<Snapshot | null>(null);
@@ -190,6 +242,12 @@ export function App() {
   const [templates, setTemplates] = React.useState<TemplateInfo[]>([]);
   const [providers, setProviders] = React.useState<VoiceProviderStatus[]>([]);
   const [selectedShotId, setSelectedShotId] = React.useState('');
+  const [selectedStylePackId, setSelectedStylePackId] = React.useState('');
+  const [stylePackManual, setStylePackManual] = React.useState(false);
+  const [styleRecommendation, setStyleRecommendation] = React.useState<StylePackRecommendation | null>(null);
+  const [stylePackError, setStylePackError] = React.useState('');
+  const [styleCatalog, setStyleCatalog] = React.useState<StylePack[]>([]);
+  const [styleFamilies, setStyleFamilies] = React.useState<string[]>([]);
   const [selectedReferenceId, setSelectedReferenceId] = React.useState('');
   const [previewCandidateId, setPreviewCandidateId] = React.useState('');
   const [contract, setContract] = React.useState('');
@@ -349,7 +407,94 @@ export function App() {
   React.useEffect(() => {
     setPreviewCandidateId('');
     setSelectedReferenceId('');
+    setSelectedStylePackId('');
+    setStylePackManual(false);
+    setStyleRecommendation(null);
+    setStylePackError('');
   }, [snapshot?.manifest.id]);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    void api
+      .stylePacks({ limit: 100 })
+      .then((catalog) => {
+        if (cancelled) return;
+        setStyleCatalog(catalog.packs);
+        setStyleFamilies(catalog.families);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (!snapshot) return;
+    let cancelled = false;
+    void api
+      .recommendStylePacks({
+        text: snapshot.script,
+        aspect: snapshot.manifest.format.aspect,
+        limit: 8,
+      })
+      .then((recommendation) => {
+        if (cancelled) return;
+        setStyleRecommendation(recommendation);
+        setStylePackError('');
+        setSelectedStylePackId((current) => {
+          if (stylePackManual) return current;
+          if (current && recommendation.recommendations.some((item) => item.pack.id === current)) {
+            return current;
+          }
+          if (snapshot.timeline.stylePack) return snapshot.timeline.stylePack.id;
+          return recommendation.recommendations[0]?.pack.id ?? '';
+        });
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setStylePackError(errorMessage(error));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    snapshot?.manifest.id,
+    snapshot?.manifest.currentRevision,
+    snapshot?.manifest.format.aspect,
+    snapshot?.script,
+    snapshot?.timeline.stylePack?.id,
+    stylePackManual,
+  ]);
+
+  React.useEffect(() => {
+    if (!selectedStylePackId || !styleRecommendation) return;
+    if (styleRecommendation.recommendations.some((item) => item.pack.id === selectedStylePackId)) return;
+    let cancelled = false;
+    void api
+      .stylePack(selectedStylePackId)
+      .then((pack) => {
+        if (cancelled) return;
+        setStyleRecommendation((current) =>
+          current
+            ? {
+                ...current,
+                recommendations: [
+                  {
+                    pack,
+                    score: 0,
+                    reasons: ['当前工程已绑定'],
+                    matchedSubjects: [],
+                  },
+                  ...current.recommendations,
+                ],
+              }
+            : current,
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedStylePackId, styleRecommendation?.generatedAt]);
 
   React.useEffect(() => {
     const shots = snapshot?.reference.analysis?.shots ?? [];
@@ -409,6 +554,12 @@ export function App() {
   const activeCandidate = snapshot?.candidates.find(
     (candidate) => candidate.id === previewCandidateId && candidate.preview,
   );
+  const selectedStylePack =
+    styleRecommendation?.recommendations.find((item) => item.pack.id === selectedStylePackId)?.pack ?? null;
+  const chooseStylePack = (id: string) => {
+    setStylePackManual(true);
+    setSelectedStylePackId(id);
+  };
 
   if (!snapshot) {
     return (
@@ -655,6 +806,13 @@ export function App() {
               <StoryboardPanel
                 snapshot={snapshot}
                 templates={templates}
+                styleRecommendation={styleRecommendation}
+                styleCatalog={styleCatalog}
+                styleFamilies={styleFamilies}
+                stylePackError={stylePackError}
+                selectedStylePack={selectedStylePack}
+                selectedStylePackId={selectedStylePackId}
+                onSelectStylePack={chooseStylePack}
                 selectedShotId={selectedShotId}
                 onSelectShot={setSelectedShotId}
                 busy={busy}
@@ -705,6 +863,10 @@ export function App() {
               work={work}
               onSnapshot={setSnapshot}
               onPreviewCandidate={(candidate) => setPreviewCandidateId(candidate.id)}
+              styleRecommendation={styleRecommendation}
+              styleCatalog={styleCatalog}
+              selectedStylePackId={selectedStylePackId}
+              onSelectStylePack={chooseStylePack}
             />
           </div>
         </aside>
@@ -1819,6 +1981,13 @@ function ScriptPanel({
 function StoryboardPanel({
   snapshot,
   templates,
+  styleRecommendation,
+  styleCatalog,
+  styleFamilies,
+  stylePackError,
+  selectedStylePack,
+  selectedStylePackId,
+  onSelectStylePack,
   selectedShotId,
   onSelectShot,
   busy,
@@ -1830,6 +1999,13 @@ function StoryboardPanel({
 }: {
   snapshot: Snapshot;
   templates: TemplateInfo[];
+  styleRecommendation: StylePackRecommendation | null;
+  styleCatalog: StylePack[];
+  styleFamilies: string[];
+  stylePackError: string;
+  selectedStylePack: StylePack | null;
+  selectedStylePackId: string;
+  onSelectStylePack: (id: string) => void;
   selectedShotId: string;
   onSelectShot: (shotId: string) => void;
   busy: string;
@@ -1854,6 +2030,15 @@ function StoryboardPanel({
   const [activeTemplateId, setActiveTemplateId] = React.useState('openmotion:doc');
   const [templateLibraryMessage, setTemplateLibraryMessage] = React.useState('');
   const [rankingSource, setRankingSource] = React.useState<'auto' | 'timeline' | 'plan'>('auto');
+  const [styleQuery, setStyleQuery] = React.useState('');
+  const [styleFamily, setStyleFamily] = React.useState('');
+  const canvasInputRef = React.useRef<HTMLInputElement>(null);
+  const [canvasFiles, setCanvasFiles] = React.useState<File[]>([]);
+  const [canvasReport, setCanvasReport] = React.useState<CanvasImportReport | null>(null);
+  const [canvasMeta, setCanvasMeta] = React.useState<CanvasImportReport['metadata'] | null>(null);
+  const [canvasMessage, setCanvasMessage] = React.useState('');
+  const [canvasError, setCanvasError] = React.useState('');
+  const [canvasOpen, setCanvasOpen] = React.useState(false);
   const [ranking, setRanking] = React.useState<TemplateRankingReport | null>(null);
   const [rankingError, setRankingError] = React.useState('');
   const [autoFit, setAutoFit] = React.useState<TemplateAutoFitReport | null>(null);
@@ -1868,13 +2053,19 @@ function StoryboardPanel({
   const loadRanking = React.useCallback(
     async (source: 'auto' | 'timeline' | 'plan') => {
       try {
-        setRanking(await api.templateRecommendations(snapshot.manifest.id, source));
+        setRanking(
+          await api.templateRecommendations(
+            snapshot.manifest.id,
+            source,
+            selectedStylePackId || undefined,
+          ),
+        );
         setRankingError('');
       } catch (error) {
         setRankingError(errorMessage(error));
       }
     },
-    [snapshot.manifest.id],
+    [snapshot.manifest.id, selectedStylePackId],
   );
   React.useEffect(() => {
     void loadRanking(rankingSource);
@@ -1884,6 +2075,7 @@ function StoryboardPanel({
     snapshot.manifest.currentRevision,
     snapshot.reference.plan?.createdAt,
     templateSignature,
+    selectedStylePackId,
   ]);
   React.useEffect(() => {
     if (autoFit && autoFit.projectRevision !== snapshot.manifest.currentRevision) {
@@ -1928,6 +2120,24 @@ function StoryboardPanel({
         ...ranking.blocked.slice(0, 2),
       ]
     : [];
+  const filteredStyleCatalog = styleCatalog
+    .filter((pack) => !styleFamily || pack.family === styleFamily)
+    .filter((pack) => {
+      const query = styleQuery.trim().toLowerCase();
+      if (!query) return true;
+      return [
+        pack.name,
+        pack.nameEn,
+        pack.family,
+        pack.summary,
+        ...pack.bestFor,
+        ...pack.keywords,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(query);
+    })
+    .slice(0, 30);
   const saveShot = () => {
     const timeline = {
       ...snapshot.timeline,
@@ -1960,6 +2170,153 @@ function StoryboardPanel({
         }),
       (next) => onSnapshot(next),
     );
+  const applyStylePackToAll = () => {
+    if (!selectedStylePack) return;
+    const appliedAt = new Date().toISOString();
+    return work(
+      `应用风格包 · ${selectedStylePack.name}`,
+      () =>
+        api.updateTimeline(snapshot.manifest.id, {
+          baseRevision: snapshot.manifest.currentRevision,
+          timeline: {
+            ...snapshot.timeline,
+            stylePack: {
+              schema: 'openstudio.timeline-style-pack/1',
+              id: selectedStylePack.id,
+              name: selectedStylePack.name,
+              family: selectedStylePack.family,
+              accent: selectedStylePack.accent,
+              nativeLook: selectedStylePack.nativeLook,
+              sourceProject: selectedStylePack.source.project,
+              sourcePath: selectedStylePack.source.path,
+              license: selectedStylePack.source.license,
+              appliedAt,
+            },
+            shots: snapshot.timeline.shots.map((shot) => ({
+              ...shot,
+              look: selectedStylePack.nativeLook,
+              accent: selectedStylePack.accent,
+            })),
+          },
+        }),
+      (next) => onSnapshot(next),
+    );
+  };
+  const inspectCanvasFolder = (fileList: FileList | null) => {
+    if (!fileList?.length) return;
+    setCanvasError('');
+    setCanvasMessage('');
+    const all = Array.from(fileList);
+    if (all.length > 600) {
+      setCanvasError('工程文件超过 600 个，请只选择影片工程目录，不要选择整个仓库。');
+      return;
+    }
+    const total = all.reduce((sum, file) => sum + file.size, 0);
+    if (total > 40 * 1024 * 1024) {
+      setCanvasError('工程超过 40 MB，请移除 node_modules、视频和未使用素材后重试。');
+      return;
+    }
+    const root =
+      ((all[0] as File & { webkitRelativePath?: string }).webkitRelativePath || '').split('/')[0] ??
+      '';
+    const skipPrefixes = [
+      '.git/',
+      'node_modules/',
+      'renders/',
+      'out/',
+      'videos/',
+      'release/',
+      'dist/',
+    ];
+    const skipped: string[] = [];
+    const usable = all.filter((file) => {
+      const raw = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
+      const relative = root && raw.startsWith(`${root}/`) ? raw.slice(root.length + 1) : raw;
+      if (skipPrefixes.some((prefix) => relative.startsWith(prefix))) {
+        skipped.push(relative);
+        return false;
+      }
+      if (/\.(ttf|otf|woff2?)$/i.test(file.name) && file.size > 3 * 1024 * 1024) {
+        skipped.push(relative);
+        return false;
+      }
+      return true;
+    });
+    if (!usable.some((file) => /\.html?$/i.test(file.name))) {
+      setCanvasError('没有找到 HTML 入口；请选择包含 index.html 或 film.html 的工程目录。');
+      return;
+    }
+    void work(
+      '检查 Canvas 工程',
+      async () => {
+        const files = await Promise.all(
+          usable.map(async (file) => ({
+            path: canvasPath(file, root),
+            base64: await fileToBase64(file),
+          })),
+        );
+        return api.inspectCanvasImport({ files, ...(root ? { root } : {}) });
+      },
+      (report) => {
+        setCanvasFiles(usable);
+        setCanvasReport(report);
+        setCanvasMeta(report.metadata);
+        setCanvasOpen(true);
+        setCanvasMessage(
+          skipped.length
+            ? `已跳过 ${skipped.length} 个非必要或大体积文件：${skipped.slice(0, 3).join('、')}${skipped.length > 3 ? '…' : ''}`
+            : '',
+        );
+      },
+    );
+  };
+  const installCanvasFilm = () => {
+    if (!canvasReport || !canvasMeta) return;
+    if (canvasReport.runtime === 'unknown') {
+      setCanvasError('未检测到逐帧运行时，不能安装。需要 window.renderAt(t)、window.seek(t) 或 window.film.frame(t)。');
+      return;
+    }
+    const meta: CanvasImportReport['metadata'] = {
+      ...canvasMeta,
+      width: Math.max(64, Math.min(4096, Math.round(Number(canvasMeta.width) || 1920))),
+      height: Math.max(64, Math.min(4096, Math.round(Number(canvasMeta.height) || 1080))),
+      fps: Math.max(1, Math.min(120, Math.round(Number(canvasMeta.fps) || 30))),
+      duration: Math.max(0.5, Math.min(600, Number(canvasMeta.duration) || 10)),
+    };
+    const report = canvasReport;
+    const timeline = resizeTimelineForCanvas(snapshot.timeline, meta);
+    const known = new Set(report.files.map((file) => file.path));
+    const selected = canvasFiles.filter((file) => {
+      const path = canvasPath(file, report.root);
+      return path !== report.entry && known.has(path);
+    });
+    void work(
+      '安装 Canvas 工程',
+      async () => {
+        const files = await Promise.all(
+          selected.map(async (file) => ({
+            path: canvasPath(file, report.root),
+            base64: await fileToBase64(file),
+          })),
+        );
+        return api.installCustomFilm(snapshot.manifest.id, {
+          baseRevision: snapshot.manifest.currentRevision,
+          html: report.html,
+          timeline,
+          driver: report.runtime,
+          files,
+        });
+      },
+      (next) => {
+        onSnapshot(next);
+        setCanvasFiles([]);
+        setCanvasReport(null);
+        setCanvasMeta(null);
+        setCanvasError('');
+        setCanvasMessage(`已安装 ${report.entry} · ${report.runtime}。顶部“撤销”可恢复原生工程。`);
+      },
+    );
+  };
   const inspectMotionDoc = (file?: File) => {
     if (!file) return;
     return work(
@@ -2045,6 +2402,7 @@ function StoryboardPanel({
           snapshot.manifest.id,
           selected.id,
           snapshot.manifest.currentRevision,
+          selectedStylePackId || undefined,
         ),
       (result) => {
         setNativeDraft({
@@ -2064,6 +2422,7 @@ function StoryboardPanel({
           baseRevision: snapshot.manifest.currentRevision,
           shotId: selected.id,
           instructions: '优先使用模板排序、逐镜容量和参考结构；屏幕文字克制，强对比。',
+          stylePackId: selectedStylePackId || undefined,
         }),
       (result) => {
         setNativeDraft({
@@ -2131,6 +2490,163 @@ function StoryboardPanel({
           ))}
         </select>
       </label>
+      <div className="style-pack-card">
+        <div className="style-pack-head">
+          <div>
+            <span className="section-label">STYLE DISTILLATION</span>
+            <b>
+              {styleRecommendation
+                ? `${styleRecommendation.recommendations.length} 套风格包推荐`
+                : '风格包检索中…'}
+            </b>
+          </div>
+          {styleRecommendation?.storyboardTemplate ? (
+            <span className="chip muted">母版 · {styleRecommendation.storyboardTemplate.name}</span>
+          ) : null}
+        </div>
+        {stylePackError ? <div className="runtime-error">{stylePackError}</div> : null}
+        {styleRecommendation ? (
+          <>
+            <div className="style-pack-grid">
+              {styleRecommendation.recommendations.slice(0, 6).map((item) => (
+                <button
+                  key={item.pack.id}
+                  className={`style-pack-tile ${item.pack.id === selectedStylePackId ? 'selected' : ''}`}
+                  onClick={() => onSelectStylePack(item.pack.id)}
+                  title={item.reasons.join('；')}
+                >
+                  <span className="style-pack-swatches" aria-hidden="true">
+                    {item.pack.palette.slice(0, 5).map((color) => (
+                      <i key={color} style={{ background: color }} />
+                    ))}
+                  </span>
+                  <span>
+                    <b>{item.pack.name}</b>
+                    <small>
+                      {item.pack.family} · {item.score}
+                    </small>
+                  </span>
+                </button>
+              ))}
+            </div>
+            {selectedStylePack ? (
+              <div className="style-pack-detail">
+                <div className="style-pack-title">
+                  <span className={`template-swatch ${selectedStylePack.nativeLook}`} />
+                  <span>
+                    <b>{selectedStylePack.name}</b>
+                    <small>{selectedStylePack.nameEn || selectedStylePack.family}</small>
+                  </span>
+                  <span className={`chip ${selectedStylePack.engine.executable ? 'good' : 'muted'}`}>
+                    {selectedStylePack.engine.executable
+                      ? '可执行'
+                      : selectedStylePack.engine.importable
+                        ? '可导入引擎'
+                        : '仅元数据'}
+                  </span>
+                </div>
+                <p>{selectedStylePack.summary}</p>
+                <div className="style-pack-meta">
+                  <span><small>LOOK</small><b>{LOOK_LABEL[selectedStylePack.nativeLook]}</b></span>
+                  <span><small>LICENSE</small><b>{selectedStylePack.source.license}</b></span>
+                  <span><small>FAMILY</small><b>{selectedStylePack.family}</b></span>
+                </div>
+                {selectedStylePack.motion.length ? (
+                  <div className="style-pack-grammar">
+                    {selectedStylePack.motion.slice(0, 3).map((value) => (
+                      <small key={value}>· {value}</small>
+                    ))}
+                  </div>
+                ) : null}
+                <div className="style-pack-actions">
+                  <button
+                    className="ghost tiny"
+                    onClick={() => {
+                      setLook(selectedStylePack.nativeLook);
+                      setAccent(selectedStylePack.accent);
+                    }}
+                  >
+                    只套到当前镜
+                  </button>
+                  <button
+                    className="primary tiny"
+                    disabled={Boolean(busy) || Boolean(snapshot.timeline.custom)}
+                    onClick={() => void applyStylePackToAll()}
+                  >
+                    套用到全片
+                  </button>
+                  <small>
+                    {snapshot.timeline.custom
+                      ? '当前是外部 Canvas 工程：风格包只作为 Agent 上下文，不改写工程代码。'
+                      : '套用是直接可撤销操作；Agent 生成会读取这个风格包。'}
+                  </small>
+                </div>
+                {styleRecommendation.storyboardTemplate ? (
+                  <details className="style-pack-template">
+                    <summary>
+                      母版 · {styleRecommendation.storyboardTemplate.name} ·{' '}
+                      {styleRecommendation.storyboardTemplate.duration.min}–
+                      {styleRecommendation.storyboardTemplate.duration.max}s
+                    </summary>
+                    <p>{styleRecommendation.storyboardTemplate.summary}</p>
+                    <div className="style-pack-beats">
+                      {styleRecommendation.storyboardTemplate.beats.map((beat) => (
+                        <div key={beat.id}>
+                          <span>{beat.id}</span>
+                          <b>{beat.label}</b>
+                          <small>{beat.action}</small>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                ) : null}
+              </div>
+            ) : null}
+            <details className="style-catalog">
+              <summary>浏览全部 {styleCatalog.length || 61} 套风格</summary>
+              <div className="style-catalog-filters">
+                <input
+                  value={styleQuery}
+                  onChange={(event) => setStyleQuery(event.target.value)}
+                  placeholder="搜索风格、题材、动效…"
+                />
+                <select
+                  value={styleFamily}
+                  onChange={(event) => setStyleFamily(event.target.value)}
+                  aria-label="风格家族"
+                >
+                  <option value="">全部家族</option>
+                  {styleFamilies.map((family) => (
+                    <option key={family} value={family}>{family}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="style-catalog-list">
+                {filteredStyleCatalog.map((pack) => (
+                  <button
+                    key={pack.id}
+                    className={pack.id === selectedStylePackId ? 'selected' : ''}
+                    onClick={() => onSelectStylePack(pack.id)}
+                  >
+                    <span className="style-pack-swatches">
+                      {pack.palette.slice(0, 4).map((color) => (
+                        <i key={color} style={{ background: color }} />
+                      ))}
+                    </span>
+                    <span>
+                      <b>{pack.name}</b>
+                      <small>{pack.family} · {pack.tier} · {pack.source.license}</small>
+                    </span>
+                  </button>
+                ))}
+                {!filteredStyleCatalog.length ? (
+                  <small className="agent-hint">没有匹配的风格；换一个关键词或家族。</small>
+                ) : null}
+              </div>
+            </details>
+          </>
+        ) : null}
+      </div>
       <div className="ranking-card">
         <div className="ranking-head">
           <div>
@@ -2147,6 +2663,11 @@ function StoryboardPanel({
             <option value="plan" disabled={!planAvailable}>参考片复刻</option>
           </select>
         </div>
+        {selectedStylePack ? (
+          <small className="ranking-note">
+            风格包优先：{selectedStylePack.name} → {LOOK_LABEL[selectedStylePack.nativeLook]}
+          </small>
+        ) : null}
         {rankingError ? <div className="runtime-error">{rankingError}</div> : null}
         {ranking ? (
           <>
@@ -2279,7 +2800,7 @@ function StoryboardPanel({
         <div>
           <span className="section-label">NATIVE CODE FALLBACK</span>
           <b>受约束图层 DSL · 不执行任意 JS</b>
-          <small>文字、形状、线条、徽标与入场动效；始终进入隔离候选。</small>
+          <small>文字、形状、线条、徽标与入场动效；会读取当前风格包的色板与运动语法，始终进入隔离候选。</small>
         </div>
         <div className="native-code-actions">
           <button
@@ -2310,6 +2831,9 @@ function StoryboardPanel({
             ) : null}
             <b>{displayedNative.layers.length} layers</b>
             <small>{displayedNative.background?.kind ?? 'no background'}</small>
+            {selectedStylePack ? (
+              <small>STYLE · {selectedStylePack.name}</small>
+            ) : null}
           </div>
           <p>{displayedNative.summary || 'Deterministic native shot'}</p>
           {nativeDraft?.run ? (
@@ -2329,6 +2853,129 @@ function StoryboardPanel({
           )}
         </div>
       ) : null}
+      <details
+        className={`canvas-import ${snapshot.timeline.custom ? 'installed' : ''}`}
+        open={canvasOpen}
+        onToggle={(event) => setCanvasOpen(event.currentTarget.open)}
+      >
+        <summary>
+          <span>
+            <span className="section-label">EXTERNAL CANVAS</span>
+            <b>导入外部 Canvas 工程</b>
+          </span>
+          <span className={`chip ${snapshot.timeline.custom ? 'good' : 'muted'}`}>
+            {snapshot.timeline.custom ? `当前 · ${snapshot.timeline.custom.driver}` : 'renderAt / seek / film.frame'}
+          </span>
+        </summary>
+        <div className="canvas-import-body">
+          <p>
+            选择包含 <code>index.html</code> 或 <code>film.html</code> 的工程目录。OpenStudio 会识别运行时、内联本地脚本/样式/JSON，并重写绝对路径。
+          </p>
+          <input
+            type="file"
+            multiple
+            style={{ display: 'none' }}
+            ref={(node) => {
+              canvasInputRef.current = node;
+              if (node) {
+                node.setAttribute('webkitdirectory', '');
+                node.setAttribute('directory', '');
+              }
+            }}
+            onChange={(event) => {
+              inspectCanvasFolder(event.currentTarget.files);
+              event.currentTarget.value = '';
+            }}
+          />
+          <div className="canvas-import-actions">
+            <button
+              className="ghost"
+              disabled={Boolean(busy)}
+              onClick={() => canvasInputRef.current?.click()}
+            >
+              选择工程文件夹
+            </button>
+            {canvasReport ? (
+              <button
+                className="primary"
+                disabled={
+                  Boolean(busy) ||
+                  canvasReport.runtime === 'unknown' ||
+                  !canvasMeta
+                }
+                onClick={() => installCanvasFilm()}
+              >
+                安装为渲染源
+              </button>
+            ) : null}
+          </div>
+          {canvasError ? <div className="runtime-error">{canvasError}</div> : null}
+          {canvasMessage ? <small className="canvas-import-note">{canvasMessage}</small> : null}
+          {canvasReport && canvasMeta ? (
+            <div className="canvas-import-report">
+              <div className="canvas-import-summary">
+                <span><small>ENTRY</small><b>{canvasReport.entry}</b></span>
+                <span><small>RUNTIME</small><b>{canvasReport.runtime}</b></span>
+                <span><small>FILES</small><b>{canvasReport.files.length}</b></span>
+                <span><small>INLINED</small><b>{canvasReport.inlined.length}</b></span>
+              </div>
+              <div className="canvas-import-meta">
+                <label>
+                  <span>宽</span>
+                  <input
+                    type="number"
+                    value={canvasMeta.width}
+                    onChange={(event) =>
+                      setCanvasMeta({ ...canvasMeta, width: Number(event.target.value) })
+                    }
+                  />
+                </label>
+                <label>
+                  <span>高</span>
+                  <input
+                    type="number"
+                    value={canvasMeta.height}
+                    onChange={(event) =>
+                      setCanvasMeta({ ...canvasMeta, height: Number(event.target.value) })
+                    }
+                  />
+                </label>
+                <label>
+                  <span>FPS</span>
+                  <input
+                    type="number"
+                    value={canvasMeta.fps}
+                    onChange={(event) =>
+                      setCanvasMeta({ ...canvasMeta, fps: Number(event.target.value) })
+                    }
+                  />
+                </label>
+                <label>
+                  <span>时长 s</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={canvasMeta.duration}
+                    onChange={(event) =>
+                      setCanvasMeta({ ...canvasMeta, duration: Number(event.target.value) })
+                    }
+                  />
+                </label>
+              </div>
+              {canvasReport.warnings.length ? (
+                <div className="canvas-import-warnings">
+                  {canvasReport.warnings.slice(0, 6).map((warning) => (
+                    <small key={warning}>{warning}</small>
+                  ))}
+                </div>
+              ) : null}
+              <small className="canvas-import-note">
+                安装后工程切换为 {canvasMeta.width}×{canvasMeta.height} / {canvasMeta.fps}fps / {canvasMeta.duration}s；外部工程仍要通过 G4 stills、G5 渲染和 G6 内容门。
+              </small>
+            </div>
+          ) : null}
+        </div>
+      </details>
       <div>
         <span className="section-label">模板 / LOOK</span>
         <div className="template-grid">
@@ -4731,12 +5378,20 @@ function AgentPanel({
   work,
   onSnapshot,
   onPreviewCandidate,
+  styleRecommendation,
+  styleCatalog,
+  selectedStylePackId,
+  onSelectStylePack,
 }: {
   snapshot: Snapshot;
   busy: string;
   work: Work;
   onSnapshot: (value: Snapshot) => void;
   onPreviewCandidate: (candidate: Candidate) => void;
+  styleRecommendation: StylePackRecommendation | null;
+  styleCatalog: StylePack[];
+  selectedStylePackId: string;
+  onSelectStylePack: (id: string) => void;
 }) {
   const [draft, setDraft] = React.useState(snapshot.script);
   const [open, setOpen] = React.useState(false);
@@ -4770,7 +5425,11 @@ function AgentPanel({
   React.useEffect(() => {
     let cancelled = false;
     void api
-      .templateRecommendations(snapshot.manifest.id, 'auto')
+      .templateRecommendations(
+        snapshot.manifest.id,
+        'auto',
+        selectedStylePackId || undefined,
+      )
       .then((next) => {
         if (!cancelled) setRanking(next);
       })
@@ -4778,7 +5437,7 @@ function AgentPanel({
     return () => {
       cancelled = true;
     };
-  }, [snapshot.manifest.id, snapshot.manifest.currentRevision]);
+  }, [snapshot.manifest.id, snapshot.manifest.currentRevision, selectedStylePackId]);
   const candidate = snapshot.candidates.find((item) => item.status === 'ready' || item.status === 'conflict');
   const latestRun = runs[0];
   const resegmentBlocked = resegment && (
@@ -4811,6 +5470,8 @@ function AgentPanel({
           baseRevision: snapshot.manifest.currentRevision,
           instructions: instructions.trim() || undefined,
           mode: resegment ? 'resegment' : 'treatment',
+          stylePackId: selectedStylePackId || undefined,
+          storyboardTemplateId: styleRecommendation?.storyboardTemplate?.id,
         }),
       (result) => {
         onSnapshot(result.snapshot);
@@ -4902,6 +5563,38 @@ function AgentPanel({
               </button>
             </div>
           ) : null}
+          <label className="field">
+            <span>风格包（可选）</span>
+            <select
+              value={selectedStylePackId}
+              onChange={(event) => onSelectStylePack(event.target.value)}
+            >
+              <option value="">自动 / 不指定</option>
+              {styleRecommendation?.recommendations.length ? (
+                <optgroup label="按当前文稿推荐">
+                  {styleRecommendation.recommendations.map((item) => (
+                    <option key={item.pack.id} value={item.pack.id}>
+                      {item.pack.name} · {item.pack.family} · {item.score}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+              {styleCatalog.length ? (
+                <optgroup label="全部风格">
+                  {styleCatalog.map((pack) => (
+                    <option key={pack.id} value={pack.id}>
+                      {pack.name} · {pack.family}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+            </select>
+            <small>
+              {styleRecommendation?.storyboardTemplate
+                ? `推荐母版：${styleRecommendation.storyboardTemplate.name}。`
+                : '风格包会注入模板、配色、运动语法和 avoid 规则。'}
+            </small>
+          </label>
           <label className="field">
             <span>导演指令（可选）</span>
             <textarea

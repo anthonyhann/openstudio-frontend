@@ -38,6 +38,218 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/style-packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search the local style-pack registry by family, source, tier or native look. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Style pack list. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/style-packs/recommend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recommend style packs and one storyboard mother template from the script. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Style recommendation. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StylePackRecommendation"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/style-packs/storyboard-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the six distilled knowledge-storyboard templates. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Storyboard template list. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/style-packs/storyboard-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one storyboard mother template. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Storyboard template. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StoryboardTemplate"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/style-packs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one style pack and its license boundary. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Style pack. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StylePack"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/custom-film/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inspect a user-selected Canvas folder: detect runtime and metadata, inline local scripts/styles/JSON, rewrite absolute paths and return a self-contained HTML report. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Canvas import inspection. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CanvasImportReport"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/diagnostics": {
         parameters: {
             query?: never;
@@ -1687,6 +1899,20 @@ export interface components {
                 /** @default 0.8 */
                 volume: number;
             }[];
+            stylePack?: {
+                /** @constant */
+                schema: "openstudio.timeline-style-pack/1";
+                id: string;
+                name: string;
+                family: string;
+                accent: string;
+                /** @enum {string} */
+                nativeLook: "signal" | "editorial" | "paper" | "terminal";
+                sourceProject: string;
+                sourcePath: string;
+                license: string;
+                appliedAt: string;
+            };
             custom?: {
                 /** @constant */
                 adapter: "html";
@@ -2358,6 +2584,238 @@ export interface components {
                 };
             };
             note: string;
+        };
+        StylePack: {
+            /** @constant */
+            schema: "openstudio.style-pack/1";
+            id: string;
+            name: string;
+            /** @default  */
+            nameEn: string;
+            family: string;
+            /** @enum {string} */
+            tier: "core" | "enhanced" | "reference";
+            summary: string;
+            source: {
+                /** @enum {string} */
+                project: "vibe-knowledge" | "vibe-knowledge-film" | "mg-styles-15" | "openstudio";
+                repository: string;
+                path: string;
+                /** @enum {string} */
+                license: "MIT" | "Apache-2.0" | "internal";
+                attribution: string;
+                assetBoundary: string;
+            };
+            formats: ("9:16" | "16:9" | "1:1")[];
+            /** @default [] */
+            subjects: string[];
+            /** @default [] */
+            keywords: string[];
+            /** @default [] */
+            palette: string[];
+            accent: string;
+            /** @default [] */
+            typography: string[];
+            /** @default [] */
+            composition: string[];
+            /** @default [] */
+            motion: string[];
+            /** @default [] */
+            camera: string[];
+            /** @default [] */
+            sound: string[];
+            /** @default  */
+            signature: string;
+            /** @default [] */
+            bestFor: string[];
+            /** @default [] */
+            avoid: string[];
+            /** @enum {string} */
+            nativeLook: "signal" | "editorial" | "paper" | "terminal";
+            engine: {
+                /** @enum {string} */
+                kind: "native-look" | "external-canvas" | "metadata";
+                /** @enum {string} */
+                runtime?: "window.film.frame" | "window.renderAt" | "window.seek";
+                executable: boolean;
+                importable: boolean;
+                note: string;
+            };
+            /** @default [] */
+            qualityChecks: string[];
+        };
+        StylePackRecommendation: {
+            /** @constant */
+            schema: "openstudio.style-recommendation/1";
+            /** @default  */
+            query: string;
+            /** @enum {string} */
+            aspect: "9:16" | "16:9" | "1:1";
+            generatedAt: string;
+            storyboardTemplate: {
+                /** @constant */
+                schema: "openstudio.storyboard-template/1";
+                id: string;
+                name: string;
+                /** @default  */
+                nameEn: string;
+                summary: string;
+                duration: {
+                    min: number;
+                    max: number;
+                };
+                /** @default [] */
+                bestFor: string[];
+                beats: {
+                    id: string;
+                    label: string;
+                    action: string;
+                    visual: string;
+                    /** @default  */
+                    proof: string;
+                    seconds?: number;
+                }[];
+                /** @default [] */
+                rules: string[];
+                /** @default [] */
+                bestStyleIds: string[];
+                source: {
+                    /** @enum {string} */
+                    project: "vibe-knowledge" | "vibe-knowledge-film" | "mg-styles-15" | "openstudio";
+                    repository: string;
+                    path: string;
+                    /** @enum {string} */
+                    license: "MIT" | "Apache-2.0" | "internal";
+                    attribution: string;
+                    assetBoundary: string;
+                };
+            } | null;
+            recommendations: {
+                pack: {
+                    /** @constant */
+                    schema: "openstudio.style-pack/1";
+                    id: string;
+                    name: string;
+                    /** @default  */
+                    nameEn: string;
+                    family: string;
+                    /** @enum {string} */
+                    tier: "core" | "enhanced" | "reference";
+                    summary: string;
+                    source: {
+                        /** @enum {string} */
+                        project: "vibe-knowledge" | "vibe-knowledge-film" | "mg-styles-15" | "openstudio";
+                        repository: string;
+                        path: string;
+                        /** @enum {string} */
+                        license: "MIT" | "Apache-2.0" | "internal";
+                        attribution: string;
+                        assetBoundary: string;
+                    };
+                    formats: ("9:16" | "16:9" | "1:1")[];
+                    /** @default [] */
+                    subjects: string[];
+                    /** @default [] */
+                    keywords: string[];
+                    /** @default [] */
+                    palette: string[];
+                    accent: string;
+                    /** @default [] */
+                    typography: string[];
+                    /** @default [] */
+                    composition: string[];
+                    /** @default [] */
+                    motion: string[];
+                    /** @default [] */
+                    camera: string[];
+                    /** @default [] */
+                    sound: string[];
+                    /** @default  */
+                    signature: string;
+                    /** @default [] */
+                    bestFor: string[];
+                    /** @default [] */
+                    avoid: string[];
+                    /** @enum {string} */
+                    nativeLook: "signal" | "editorial" | "paper" | "terminal";
+                    engine: {
+                        /** @enum {string} */
+                        kind: "native-look" | "external-canvas" | "metadata";
+                        /** @enum {string} */
+                        runtime?: "window.film.frame" | "window.renderAt" | "window.seek";
+                        executable: boolean;
+                        importable: boolean;
+                        note: string;
+                    };
+                    /** @default [] */
+                    qualityChecks: string[];
+                };
+                score: number;
+                /** @default [] */
+                reasons: string[];
+                /** @default [] */
+                matchedSubjects: string[];
+            }[];
+        };
+        StoryboardTemplate: {
+            /** @constant */
+            schema: "openstudio.storyboard-template/1";
+            id: string;
+            name: string;
+            /** @default  */
+            nameEn: string;
+            summary: string;
+            duration: {
+                min: number;
+                max: number;
+            };
+            /** @default [] */
+            bestFor: string[];
+            beats: {
+                id: string;
+                label: string;
+                action: string;
+                visual: string;
+                /** @default  */
+                proof: string;
+                seconds?: number;
+            }[];
+            /** @default [] */
+            rules: string[];
+            /** @default [] */
+            bestStyleIds: string[];
+            source: {
+                /** @enum {string} */
+                project: "vibe-knowledge" | "vibe-knowledge-film" | "mg-styles-15" | "openstudio";
+                repository: string;
+                path: string;
+                /** @enum {string} */
+                license: "MIT" | "Apache-2.0" | "internal";
+                attribution: string;
+                assetBoundary: string;
+            };
+        };
+        CanvasImportReport: {
+            /** @enum {string} */
+            schema: "openstudio.canvas-import/1";
+            entry: string;
+            root: string;
+            /** @enum {string} */
+            runtime: "film-frame" | "canvas-renderAt" | "canvas-seek" | "unknown";
+            metadata: {
+                width: number;
+                height: number;
+                fps: number;
+                duration: number;
+                sources: string[];
+            };
+            html: string;
+            files: {
+                path: string;
+                bytes: number;
+            }[];
+            inlined: string[];
+            warnings: string[];
         };
         ReferenceStructureReport: {
             /** @constant */

@@ -105,6 +105,99 @@ export type TemplateInfo = {
   source?: string;
 };
 
+export type StylePack = {
+  schema: 'openstudio.style-pack/1';
+  id: string;
+  name: string;
+  nameEn: string;
+  family: string;
+  tier: 'core' | 'enhanced' | 'reference';
+  summary: string;
+  source: {
+    project: 'vibe-knowledge' | 'vibe-knowledge-film' | 'mg-styles-15' | 'openstudio';
+    repository: string;
+    path: string;
+    license: 'MIT' | 'Apache-2.0' | 'internal';
+    attribution: string;
+    assetBoundary: string;
+  };
+  formats: FilmAspect[];
+  subjects: string[];
+  keywords: string[];
+  palette: string[];
+  accent: string;
+  typography: string[];
+  composition: string[];
+  motion: string[];
+  camera: string[];
+  sound: string[];
+  signature: string;
+  bestFor: string[];
+  avoid: string[];
+  nativeLook: Shot['look'];
+  engine: {
+    kind: 'native-look' | 'external-canvas' | 'metadata';
+    runtime?: 'window.film.frame' | 'window.renderAt' | 'window.seek';
+    executable: boolean;
+    importable: boolean;
+    note: string;
+  };
+  qualityChecks: string[];
+};
+
+export type StoryboardTemplate = {
+  schema: 'openstudio.storyboard-template/1';
+  id: string;
+  name: string;
+  nameEn: string;
+  summary: string;
+  duration: { min: number; max: number };
+  bestFor: string[];
+  beats: Array<{
+    id: string;
+    label: string;
+    action: string;
+    visual: string;
+    proof: string;
+    seconds?: number;
+  }>;
+  rules: string[];
+  bestStyleIds: string[];
+  source: StylePack['source'];
+};
+
+export type StylePackRecommendation = {
+  schema: 'openstudio.style-recommendation/1';
+  query: string;
+  aspect: FilmAspect;
+  generatedAt: string;
+  storyboardTemplate: StoryboardTemplate | null;
+  recommendations: Array<{
+    pack: StylePack;
+    score: number;
+    reasons: string[];
+    matchedSubjects: string[];
+  }>;
+};
+
+export type CanvasImportReport = {
+  schema: 'openstudio.canvas-import/1';
+  entry: string;
+  root: string;
+  runtime: 'film-frame' | 'canvas-renderAt' | 'canvas-seek' | 'unknown';
+  metadata: {
+    width: number;
+    height: number;
+    fps: number;
+    duration: number;
+    sources: string[];
+  };
+  html: string;
+  files: Array<{ path: string; bytes: number }>;
+  inlined: string[];
+  warnings: string[];
+};
+
 export type TemplateIssue = {
   severity: 'warning' | 'error';
   code: string;
@@ -207,6 +300,18 @@ export type Timeline = {
   voice?: { src: string; volume?: number };
   music?: { src: string; volume?: number; fadeIn?: number; fadeOut?: number; duck?: boolean };
   sfx: Array<{ src: string; at: number; volume?: number }>;
+  stylePack?: {
+    schema: 'openstudio.timeline-style-pack/1';
+    id: string;
+    name: string;
+    family: string;
+    accent: string;
+    nativeLook: Shot['look'];
+    sourceProject: string;
+    sourcePath: string;
+    license: string;
+    appliedAt: string;
+  };
   custom?: {
     adapter: 'html';
     entry: string;
@@ -1258,7 +1363,7 @@ export const API_TOKEN =
   (import.meta.env.VITE_OPENSTUDIO_TOKEN as string | undefined) ??
   'dev-local-token';
 export const PLATFORM = native?.platform ?? 'web';
-export const EXPECTED_CONTRACT_VERSION = '2026-12-07.2';
+export const EXPECTED_CONTRACT_VERSION = '2026-12-07.4';
 
 export function mediaUrl(relative: string) {
   const base = API_BASE.replace(/\/api\/v1$/, '');
@@ -1407,10 +1512,63 @@ export const api = {
       { method: 'PUT', body: JSON.stringify(input) },
     ),
   templates: () => request<{ templates: TemplateInfo[]; contractVersion: string }>('/templates'),
-  templateRecommendations: (id: string, source: 'auto' | 'timeline' | 'plan' = 'auto') =>
-    request<TemplateRankingReport>(
-      `/projects/${encodeURIComponent(id)}/templates/recommendations?source=${encodeURIComponent(source)}`,
-    ),
+  stylePacks: (query: { q?: string; family?: string; source?: string; tier?: string; nativeLook?: string; limit?: number } = {}) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== '') params.set(key, String(value));
+    }
+    const serialized = params.toString();
+    const suffix = serialized ? `?${serialized}` : '';
+    return request<{
+      schema: 'openstudio.style-pack-list/1';
+      generatedAt: string;
+      total: number;
+      families: string[];
+      packs: StylePack[];
+    }>(`/style-packs${suffix}`);
+  },
+  stylePack: (id: string) =>
+    request<StylePack>(`/style-packs/${encodeURIComponent(id)}`),
+  recommendStylePacks: (input: {
+    text: string;
+    aspect?: FilmAspect;
+    limit?: number;
+    templateId?: string;
+  }) => request<StylePackRecommendation>('/style-packs/recommend', json(input)),
+  storyboardTemplates: () =>
+    request<{
+      schema: 'openstudio.storyboard-template-list/1';
+      generatedAt: string;
+      templates: StoryboardTemplate[];
+    }>('/style-packs/storyboard-templates'),
+  templateRecommendations: (
+    id: string,
+    source: 'auto' | 'timeline' | 'plan' = 'auto',
+    stylePackId?: string,
+  ) => {
+    const params = new URLSearchParams({ source });
+    if (stylePackId) params.set('stylePackId', stylePackId);
+    return request<TemplateRankingReport>(
+      `/projects/${encodeURIComponent(id)}/templates/recommendations?${params.toString()}`,
+    );
+  },
+  inspectCanvasImport: (input: {
+    files: Array<{ path: string; base64: string }>;
+    entry?: string;
+    root?: string;
+  }) =>
+    request<CanvasImportReport>('/custom-film/inspect', json(input)),
+  installCustomFilm: (
+    id: string,
+    input: {
+      baseRevision: string;
+      html: string;
+      timeline: Timeline;
+      driver?: string;
+      files?: Array<{ path: string; base64: string }>;
+    },
+  ) =>
+    request<Snapshot>(`/projects/${encodeURIComponent(id)}/custom-film`, json(input)),
   autoFitTemplate: (
     id: string,
     input: { baseRevision: string; templateId?: string },
@@ -1420,14 +1578,14 @@ export const api = {
       candidate: Candidate | null;
       snapshot: Snapshot;
     }>(`/projects/${encodeURIComponent(id)}/templates/auto-fit`, json(input)),
-  autoNativeShot: (id: string, shotId: string, baseRevision: string) =>
+  autoNativeShot: (id: string, shotId: string, baseRevision: string, stylePackId?: string) =>
     request<{
       spec: NativeShotSpec;
       candidate: Candidate;
       snapshot: Snapshot;
     }>(
       `/projects/${encodeURIComponent(id)}/shots/${encodeURIComponent(shotId)}/native-shot/auto`,
-      json({ baseRevision }),
+      json({ baseRevision, ...(stylePackId ? { stylePackId } : {}) }),
     ),
   applyNativeShot: (
     id: string,
@@ -1484,7 +1642,13 @@ export const api = {
     request<{ runs: AgentRun[] }>(`/projects/${encodeURIComponent(id)}/agent/runs`),
   agentStoryboard: (
     id: string,
-    input: { baseRevision: string; instructions?: string; mode?: 'treatment' | 'resegment' },
+    input: {
+      baseRevision: string;
+      instructions?: string;
+      mode?: 'treatment' | 'resegment';
+      stylePackId?: string;
+      storyboardTemplateId?: string;
+    },
   ) =>
     request<{ run: AgentRun; candidate: Candidate; snapshot: Snapshot }>(
       `/projects/${encodeURIComponent(id)}/agent/storyboard`,
@@ -1492,7 +1656,12 @@ export const api = {
     ),
   agentNativeShot: (
     id: string,
-    input: { baseRevision: string; shotId: string; instructions?: string },
+    input: {
+      baseRevision: string;
+      shotId: string;
+      instructions?: string;
+      stylePackId?: string;
+    },
   ) =>
     request<{
       run: AgentRun;

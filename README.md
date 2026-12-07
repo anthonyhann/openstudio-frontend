@@ -6,7 +6,7 @@
 
 [![status: beta](https://img.shields.io/badge/status-beta-orange)](https://github.com/anthonyhann/openstudio-frontend) [![verify](https://github.com/anthonyhann/openstudio-frontend/actions/workflows/verify.yml/badge.svg)](https://github.com/anthonyhann/openstudio-frontend/actions/workflows/verify.yml) [![Electron](https://img.shields.io/badge/Electron-44-47848F)](package.json) [![React](https://img.shields.io/badge/React-19-149ECA)](package.json) [![license: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Quickstart](#-quickstart) · [Backend engine](https://github.com/anthonyhann/openstudio-backend) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)
+[Quickstart](#-quickstart) · [Backend engine](https://github.com/anthonyhann/openstudio-backend) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)
 
 </div>
 
@@ -41,9 +41,13 @@ The Publish stage shows a `PLATFORM RELEASE MATRIX`: each platform is mapped to 
 
 `生成平台级发布包` packages each selected platform from its resolved project: per-platform video, approved cover, metadata, revision and prediction hashes. The family package is written once under the root project and can be revealed from Finder.
 
+The Storyboard stage includes a searchable `STYLE DISTILLATION` registry: 61 audited style packs, the six knowledge-storyboard mother templates, recommended palettes and motion grammar. A selected style pack biases template ranking toward its native look, is injected into Agent storyboard/native-shot generation, drives the deterministic native fallback palette and motion, and can be applied to the whole native-look timeline as one reversible operation.
+
+`EXTERNAL CANVAS` imports a selected folder containing `index.html` / `film.html`: the backend detects `window.renderAt(t)` / `window.seek(t)` / `window.film.frame(t)`, infers width/height/fps/duration, inlines local scripts/styles/JSON, rewrites absolute paths and returns warnings. The desktop workbench previews the conversion, lets you correct metadata, then installs it as a reversible custom-film source. Imported films still pass G4/G5/G6 before signoff.
+
 **For AI agents:** paste this into your coding agent:
 
-> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-07.2` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
+> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-07.4` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
 
 ## Run in development
 
@@ -95,7 +99,7 @@ npm run package:mac
 
 - Vite renderer build.
 - Electron main/preload.
-- A bundled backend `server.mjs` plus the five cover-capability templates and lint rules.
+- A bundled backend `server.mjs` plus the five cover-capability templates, lint rules and the style-pack catalog.
 - `playwright-core` and backend third-party notices.
 - The OpenFilm voice catalog when it exists at the expected local source path.
 - `Resources/voicebox/voicebox-server` (pinned, MIT, unmodified) and its license/version metadata.
@@ -168,7 +172,7 @@ Models and Voicebox profiles live under Electron userData (`voicebox/` and `asr-
 
 ## Safety and versioning
 
-- The renderer rejects an API whose `contractVersion` does not match `2026-12-07.2`.
+- The renderer rejects an API whose `contractVersion` does not match `2026-12-07.4`.
 - Provider keys are stored by the backend, never in the renderer or project files.
 - The packaged page uses a local-only CSP.
 - External Agents get the backend MCP surface, not owner signoff, cover selection or publish controls.

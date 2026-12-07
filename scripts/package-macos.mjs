@@ -60,6 +60,11 @@ await fs.mkdir(backendDir, { recursive: true });
 await fs.cp(join(backend, 'src', 'cover-capability'), join(backendDir, 'cover-capability'), {
   recursive: true,
 });
+await fs.mkdir(join(backendDir, 'style-packs'), { recursive: true });
+await fs.copyFile(
+  join(backend, 'src', 'style-packs', 'catalog.json'),
+  join(backendDir, 'style-packs', 'catalog.json'),
+);
 await fs.cp(join(frontend, 'dist'), join(appDir, 'dist'), { recursive: true });
 await fs.cp(join(frontend, 'electron'), join(appDir, 'electron'), { recursive: true });
 await fs.writeFile(
@@ -126,9 +131,14 @@ for (const packageName of ['fastify', '@fastify/cors', 'zod', 'playwright-core',
     }
   }
 }
+const styleNotices = await fs.readFile(join(backend, 'THIRD_PARTY_NOTICES.md'), 'utf8');
 await fs.writeFile(
   join(backendDir, 'THIRD_PARTY_NOTICES.md'),
-  `# Third-party notices
+  `${styleNotices}
+
+---
+
+# Bundled runtime libraries
 
 OpenStudio's local backend bundles these runtime libraries:
 
