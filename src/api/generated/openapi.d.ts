@@ -298,6 +298,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/platform-matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resolve each platform to its preferred aspect variant and readiness state. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Successful response. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{id}/timeline": {
         parameters: {
             query?: never;
@@ -1504,6 +1538,14 @@ export interface components {
                 coverHash?: string;
                 titleHash?: string;
             };
+            lineage?: {
+                /** Format: uuid */
+                rootProjectId: string;
+                /** Format: uuid */
+                sourceProjectId: string;
+                /** @enum {string} */
+                aspect: "9:16" | "16:9" | "1:1";
+            };
             createdAt: string;
             updatedAt: string;
         };
@@ -2168,6 +2210,65 @@ export interface components {
                 delay?: number;
                 duration?: number;
             }[];
+        };
+        PlatformMatrixReport: {
+            /** @constant */
+            schema: "openstudio.platform-matrix/1";
+            rootProjectId: string;
+            sourceProjectId: string;
+            generatedAt: string;
+            projects: {
+                id: string;
+                title: string;
+                /** @enum {string} */
+                aspect: "9:16" | "16:9" | "1:1";
+                revision: string;
+                current: boolean;
+                renderReady: boolean;
+                coverReady: boolean;
+                signed: boolean;
+                predictionReady: boolean;
+                packageReady: boolean;
+            }[];
+            platforms: {
+                /** @enum {string} */
+                platform: "douyin" | "bilibili" | "channels" | "xiaohongshu" | "x" | "youtube";
+                /** @enum {string} */
+                preferredAspect: "9:16" | "16:9" | "1:1";
+                supportedAspects: ("9:16" | "16:9" | "1:1")[];
+                /** @enum {string} */
+                status: "ready" | "review" | "needs-project" | "needs-render" | "needs-cover" | "needs-signoff" | "needs-prediction" | "needs-gate";
+                projectId: string | null;
+                projectTitle: string | null;
+                aspect: ("9:16" | "16:9" | "1:1") | null;
+                revision: string | null;
+                renderHash: string | null;
+                coverHash: string | null;
+                preset: {
+                    aspect: string;
+                    titleLimit: number;
+                    maxSeconds: number;
+                };
+                /** @default [] */
+                issues: {
+                    code: string;
+                    /** @enum {string} */
+                    severity: "info" | "warning" | "error";
+                    detail: string;
+                }[];
+                variantAction?: {
+                    /** @enum {string} */
+                    aspect: "9:16" | "16:9" | "1:1";
+                    label: string;
+                };
+            }[];
+            missingAspects: ("9:16" | "16:9" | "1:1")[];
+            summary: {
+                platforms: number;
+                ready: number;
+                needsProject: number;
+                needsWork: number;
+            };
         };
         ReferenceStructureReport: {
             /** @constant */

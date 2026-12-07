@@ -1076,6 +1076,7 @@ export type Snapshot = {
     stage: Stage;
     currentRevision: string;
     format: { aspect: FilmAspect; width: number; height: number; fps: number; language: 'zh' };
+    lineage?: { rootProjectId: string; sourceProjectId: string; aspect: FilmAspect };
     frozen: { scriptHash?: string; renderHash?: string; coverHash?: string; titleHash?: string };
     locks: { shots: string[]; covers: string[]; tracks: string[]; elements: string[] };
   };
@@ -1113,6 +1114,56 @@ export type Snapshot = {
     } | null;
   };
   previewUrl: string;
+};
+
+export type PlatformMatrixStatus =
+  | 'ready'
+  | 'review'
+  | 'needs-project'
+  | 'needs-render'
+  | 'needs-cover'
+  | 'needs-signoff'
+  | 'needs-prediction'
+  | 'needs-gate';
+
+export type PlatformMatrixProject = {
+  id: string;
+  title: string;
+  aspect: FilmAspect;
+  revision: string;
+  current: boolean;
+  renderReady: boolean;
+  coverReady: boolean;
+  signed: boolean;
+  predictionReady: boolean;
+  packageReady: boolean;
+};
+
+export type PlatformMatrixEntry = {
+  platform: Platform;
+  preferredAspect: FilmAspect;
+  supportedAspects: FilmAspect[];
+  status: PlatformMatrixStatus;
+  projectId: string | null;
+  projectTitle: string | null;
+  aspect: FilmAspect | null;
+  revision: string | null;
+  renderHash: string | null;
+  coverHash: string | null;
+  preset: { aspect: string; titleLimit: number; maxSeconds: number };
+  issues: Array<{ code: string; severity: 'info' | 'warning' | 'error'; detail: string }>;
+  variantAction?: { aspect: FilmAspect; label: string };
+};
+
+export type PlatformMatrixReport = {
+  schema: 'openstudio.platform-matrix/1';
+  rootProjectId: string;
+  sourceProjectId: string;
+  generatedAt: string;
+  projects: PlatformMatrixProject[];
+  platforms: PlatformMatrixEntry[];
+  missingAspects: FilmAspect[];
+  summary: { platforms: number; ready: number; needsProject: number; needsWork: number };
 };
 
 export type PreflightReport = {
@@ -1174,7 +1225,7 @@ export const API_TOKEN =
   (import.meta.env.VITE_OPENSTUDIO_TOKEN as string | undefined) ??
   'dev-local-token';
 export const PLATFORM = native?.platform ?? 'web';
-export const EXPECTED_CONTRACT_VERSION = '2026-12-06.1';
+export const EXPECTED_CONTRACT_VERSION = '2026-12-07.1';
 
 export function mediaUrl(relative: string) {
   const base = API_BASE.replace(/\/api\/v1$/, '');
@@ -1558,6 +1609,8 @@ export const api = {
     ),
   preflight: (id: string) =>
     request<PreflightReport>(`/projects/${encodeURIComponent(id)}/preflight`),
+  platformMatrix: (id: string) =>
+    request<PlatformMatrixReport>(`/projects/${encodeURIComponent(id)}/platform-matrix`),
   recordPublish: (id: string, input: { platform: string; url: string; publishedAt?: string }) =>
     request<Record<string, unknown>>(`/projects/${encodeURIComponent(id)}/content/publish`, json(input)),
   appendRetro: (id: string, retro: Record<string, unknown>) =>

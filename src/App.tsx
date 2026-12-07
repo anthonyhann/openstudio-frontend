@@ -17,6 +17,7 @@ import {
   type GateId,
   type GateRun,
   type Platform,
+  type PlatformMatrixReport,
   type PreflightReport,
   type ProjectSummary,
   type PronunciationEntry,
@@ -689,7 +690,13 @@ export function App() {
               <PredictPanel snapshot={snapshot} busy={busy} work={work} onSnapshot={setSnapshot} onContinue={() => setView('publish')} />
             ) : null}
             {view === 'publish' ? (
-              <PublishPanel snapshot={snapshot} busy={busy} work={work} onSnapshot={setSnapshot} />
+              <PublishPanel
+                snapshot={snapshot}
+                busy={busy}
+                work={work}
+                onSnapshot={setSnapshot}
+                onOpenProject={(projectId) => void refresh(projectId)}
+              />
             ) : null}
             <AgentPanel
               snapshot={snapshot}
@@ -4333,17 +4340,21 @@ function PublishPanel({
   busy,
   work,
   onSnapshot,
+  onOpenProject,
 }: {
   snapshot: Snapshot;
   busy: string;
   work: Work;
   onSnapshot: (value: Snapshot) => void;
+  onOpenProject: (projectId: string) => void;
 }) {
   const [platforms, setPlatforms] = React.useState<Platform[]>(PLATFORMS);
   const [publishPlatform, setPublishPlatform] = React.useState<Platform>('douyin');
   const [publishUrl, setPublishUrl] = React.useState('');
   const [preflight, setPreflight] = React.useState<PreflightReport | null>(null);
   const [preflightError, setPreflightError] = React.useState('');
+  const [matrix, setMatrix] = React.useState<PlatformMatrixReport | null>(null);
+  const [matrixError, setMatrixError] = React.useState('');
   const prediction = snapshot.content.prediction;
   const predictionStale = Boolean(
     prediction &&
@@ -4370,20 +4381,112 @@ function PublishPanel({
       setPreflightError(errorMessage(reason));
     }
   }, [snapshot.manifest.id]);
+  const loadMatrix = React.useCallback(async () => {
+    setMatrixError('');
+    try {
+      setMatrix(await api.platformMatrix(snapshot.manifest.id));
+    } catch (reason) {
+      setMatrixError(errorMessage(reason));
+    }
+  }, [snapshot.manifest.id]);
   React.useEffect(() => {
     void loadPreflight();
+    void loadMatrix();
   }, [
     loadPreflight,
+    loadMatrix,
     snapshot.manifest.currentRevision,
     snapshot.render?.outputHash,
     snapshot.covers.selection?.boundCoverHash,
     snapshot.content.prediction?.id,
     snapshot.signoffs.length,
   ]);
+  const matrixStatusLabel: Record<string, string> = {
+    ready: '可发布',
+    review: '需复核',
+    'needs-project': '缺工程',
+    'needs-render': '待渲染',
+    'needs-cover': '待封面',
+    'needs-signoff': '待签位',
+    'needs-prediction': '待盲预测',
+    'needs-gate': '待闸门',
+  };
+  const createVariant = (aspect: FilmAspect) =>
+    work(
+      `创建 ${aspect} 派生工程`,
+      () =>
+        api.createProjectVariant(snapshot.manifest.id, {
+          baseRevision: snapshot.manifest.currentRevision,
+          aspect,
+        }),
+      (result) => onOpenProject(result.project.manifest.id),
+    );
   return (
     <div className="panel-body">
       <div className="callout">
         <b>这里最后一个按钮永远属于你。</b> OpenStudio 只生成本地发布包，不调用平台发布 API。
+      </div>
+      <div className="platform-matrix-card">
+        <div className="still-head">
+          <span className="section-label">PLATFORM RELEASE MATRIX</span>
+          <span className={`chip ${matrix?.summary.ready === matrix?.summary.platforms ? 'good' : 'warn'}`}>
+            {matrix ? `${matrix.summary.ready}/${matrix.summary.platforms} 可发布` : '读取中'}
+          </span>
+          <button className="ghost tiny" disabled={Boolean(busy)} onClick={() => void loadMatrix()}>
+            重查
+          </button>
+        </div>
+        {matrixError ? <div className="bad-text">{matrixError}</div> : null}
+        {matrix ? (
+          <>
+            <small className="platform-matrix-note">
+              {matrix.projects.length} 个同族工程 · {matrix.projects.map((project) => project.aspect).join(' / ')}
+              {matrix.missingAspects.length
+                ? ` · 缺少 ${matrix.missingAspects.join(' / ')}，可按平台推荐创建`
+                : ' · 平台推荐画幅齐全'}
+            </small>
+            <div className="platform-matrix-rows">
+              {matrix.platforms.map((entry) => (
+                <div className={`platform-matrix-row ${entry.status}`} key={entry.platform}>
+                  <b>{PLATFORM_LABEL[entry.platform]}</b>
+                  <span className={`chip ${entry.status === 'ready' ? 'good' : entry.status === 'needs-project' ? 'bad' : 'warn'}`}>
+                    {matrixStatusLabel[entry.status] ?? entry.status}
+                  </span>
+                  <div className="matrix-project">
+                    <span>{entry.projectTitle ?? '还没有对应画幅工程'}</span>
+                    <small>
+                      {entry.aspect ?? entry.preferredAspect} · {entry.preset.aspect}
+                    </small>
+                  </div>
+                  <div className="matrix-actions">
+                    {entry.variantAction ? (
+                      <button
+                        className="ghost tiny"
+                        disabled={Boolean(busy)}
+                        onClick={() => void createVariant(entry.variantAction!.aspect)}
+                      >
+                        {entry.variantAction.label}
+                      </button>
+                    ) : null}
+                    {entry.projectId && entry.projectId !== snapshot.manifest.id ? (
+                      <button className="ghost tiny" onClick={() => onOpenProject(entry.projectId!)}>
+                        打开工程
+                      </button>
+                    ) : null}
+                  </div>
+                  {entry.issues.slice(0, 2).map((issue) => (
+                    <small
+                      key={`${entry.platform}-${issue.code}-${issue.detail}`}
+                      className={issue.severity === 'error' ? 'bad-text' : issue.severity === 'warning' ? 'warn-text' : ''}
+                    >
+                      {issue.detail}
+                    </small>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </>
+        ) : null}
       </div>
       <div className="preflight-card">
         <div className="still-head">

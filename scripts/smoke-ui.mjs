@@ -210,6 +210,8 @@ async function main() {
     await page
       .locator('.project-switcher option', { hasText: '16:9' })
       .waitFor({ state: 'attached', timeout: 20_000 });
+    await page.locator('.stage-nav button', { hasText: '发布包' }).click();
+    await page.getByText('PLATFORM RELEASE MATRIX').waitFor({ timeout: 20_000 });
 
     assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join(' | ')}`);
     assert.deepEqual(consoleErrors, [], `console errors: ${consoleErrors.join(' | ')}`);

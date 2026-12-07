@@ -491,6 +491,18 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .preflight-platform-row b { color: var(--text); font-size: 9px; font-weight: 500; }
 .preflight-platform-row .chip { padding: 2px 5px; font-size: 7px; }
 .preflight-platform-row small { color: var(--faint); font-size: 8px; line-height: 1.45; }
+.platform-matrix-card { display: grid; gap: 7px; border: 1px solid rgba(138,180,255,.2); border-radius: 12px; padding: 10px; background: rgba(138,180,255,.035); }
+.platform-matrix-note { color: var(--faint); font-size: 8px; line-height: 1.5; }
+.platform-matrix-rows { display: grid; gap: 5px; }
+.platform-matrix-row { display: grid; grid-template-columns: 62px auto minmax(0,1fr) auto; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; background: rgba(0,0,0,.11); }
+.platform-matrix-row.ready { border-color: rgba(94,234,212,.2); }
+.platform-matrix-row.needs-project { border-color: rgba(255,107,120,.3); }
+.platform-matrix-row > b { font-size: 9px; }
+.platform-matrix-row > small { grid-column: 1 / -1; color: var(--muted); font-size: 8px; line-height: 1.4; }
+.matrix-project { display: grid; gap: 1px; min-width: 0; }
+.matrix-project span { font-size: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.matrix-project small { color: var(--faint); font: 7px "SF Mono", monospace; }
+.matrix-actions { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 .reminder-card { display: flex; align-items: center; gap: 9px; border: 1px solid rgba(243,185,77,.2); background: rgba(243,185,77,.035); border-radius: 9px; padding: 9px 10px; font-size: 9px; }
 .reminder-card > div { flex: 1; display: grid; gap: 2px; }
 .reminder-card b { font-size: 10px; }
