@@ -198,6 +198,144 @@ export type CanvasImportReport = {
   warnings: string[];
 };
 
+export type DiagnosisDimension =
+  | 'structure'
+  | 'shot'
+  | 'rhythm'
+  | 'sound'
+  | 'emotion'
+  | 'visual'
+  | 'copy';
+
+export type DiagnosisIssue = {
+  id: string;
+  rank: number;
+  severity: 'critical' | 'major' | 'minor';
+  dimension: DiagnosisDimension;
+  shotId: string | null;
+  start: number;
+  end: number;
+  title: string;
+  evidence: string;
+  problem: string;
+  fix: string;
+  acceptance: string;
+  source: 'rule' | 'agent';
+  estimatedMinutes?: number;
+};
+
+export type DiagnosisShot = {
+  id: string;
+  index: number;
+  t0: number;
+  t1: number;
+  duration: number;
+  keyframes: Array<{ label: 'first' | 'middle' | 'last'; at: number; file: string }>;
+  text: string[];
+  layout: {
+    textDensity: number;
+    textBlockCount: number;
+    headlineCount: number;
+    alignment: 'left' | 'center' | 'right' | 'mixed' | 'none';
+    faceCount: number;
+    faceCoverage: number;
+  };
+  meanLuma: number;
+  contrast: number;
+  motion: {
+    preset: string;
+    energy: number;
+    direction: string;
+    transitionIn: string;
+    transitionOut: string;
+    confidence: number;
+  };
+  audio: { meanDb: number | null; maxDb: number | null; silenceRatio: number } | null;
+  speech: { text: string; chars: number; charsPerSecond: number } | null;
+};
+
+export type DiagnosisReport = {
+  schema: 'openstudio.short-film-diagnosis/1';
+  projectId: string;
+  sourceSha256: string;
+  generatedAt: string;
+  source: {
+    name: string;
+    width: number;
+    height: number;
+    fps: number;
+    duration: number;
+    aspect: '9:16' | '16:9' | '1:1' | 'other';
+    hasAudio: boolean;
+  };
+  overall: {
+    score: number;
+    verdict: string;
+    strengths: string[];
+    weaknesses: string[];
+  };
+  firstThree: string[];
+  issues: DiagnosisIssue[];
+  executionPlan: Array<{
+    round: number;
+    title: string;
+    issueIds: string[];
+    action: string;
+    acceptance: string;
+  }>;
+  shots: DiagnosisShot[];
+  transcript: { text: string; language: string; segments: number; source: string } | null;
+  audio: {
+    lufs: number | null;
+    truePeak: number | null;
+    silenceRatio: number;
+    silenceWindows: Array<{ t0: number; t1: number }>;
+  } | null;
+  evidence: {
+    contactSheet: string;
+    reportHtml: string;
+    transcriptJson: string | null;
+    transcriptVtt: string | null;
+    audioJson: string | null;
+  };
+  agent: { status: 'used' | 'not_configured' | 'failed'; model?: string; error?: string };
+  exports: {
+    status: 'ready' | 'partial' | 'failed';
+    pdf?: string;
+    pptx?: string;
+    mp3?: string;
+    errors: string[];
+  };
+  analyzer: {
+    version: string;
+    sceneDetector: string;
+    vision: string;
+    asr: string;
+    asrStatus: 'pass' | 'fail' | 'not_run';
+    asrError?: string;
+    threshold: number;
+    minShotSeconds: number;
+  };
+};
+
+export type DiagnosisState = {
+  source: {
+    schema: 'openstudio.diagnosis-source/1';
+    originalName: string;
+    file: string;
+    sha256: string;
+    bytes: number;
+    width: number;
+    height: number;
+    fps: number;
+    duration: number;
+    hasAudio: boolean;
+    aspect: '9:16' | '16:9' | '1:1' | 'other';
+    importedAt: string;
+  } | null;
+  report: DiagnosisReport | null;
+};
+
 export type TemplateIssue = {
   severity: 'warning' | 'error';
   code: string;
@@ -1363,7 +1501,7 @@ export const API_TOKEN =
   (import.meta.env.VITE_OPENSTUDIO_TOKEN as string | undefined) ??
   'dev-local-token';
 export const PLATFORM = native?.platform ?? 'web';
-export const EXPECTED_CONTRACT_VERSION = '2026-12-07.4';
+export const EXPECTED_CONTRACT_VERSION = '2026-12-08.1';
 
 export function mediaUrl(relative: string) {
   const base = API_BASE.replace(/\/api\/v1$/, '');
@@ -1401,6 +1539,20 @@ export function coverDownloadUrl(snapshot: Snapshot, relative: string) {
     .map((part) => encodeURIComponent(part))
     .join('/');
   return mediaUrl(`/api/v1/projects/${encodeURIComponent(snapshot.manifest.id)}/media/${path}?download=1`);
+}
+
+export function diagnosisMediaUrl(
+  projectId: string,
+  relative: string,
+  download = false,
+) {
+  const path = relative
+    .split('/')
+    .map((part) => encodeURIComponent(part))
+    .join('/');
+  return mediaUrl(
+    `/api/v1/projects/${encodeURIComponent(projectId)}/media/${path}${download ? '?download=1' : ''}`,
+  );
 }
 
 export function projectEventsUrl(projectId: string) {
@@ -1706,6 +1858,45 @@ export const api = {
     request<ReferenceState>(
       `/projects/${encodeURIComponent(id)}/reference/signoff`,
       json({ statement, actorId: 'owner' }),
+    ),
+  diagnosis: (id: string) =>
+    request<DiagnosisState>(`/projects/${encodeURIComponent(id)}/diagnosis`),
+  importDiagnosis: async (id: string, file: File, force = false) => {
+    const response = await fetch(
+      `${API_BASE}/projects/${encodeURIComponent(id)}/diagnosis/import${force ? '?force=1' : ''}`,
+      {
+        method: 'POST',
+        headers: {
+          'x-openstudio-token': API_TOKEN,
+          'content-type': file.type || 'application/octet-stream',
+          'x-openstudio-filename': encodeURIComponent(file.name),
+        },
+        body: await file.arrayBuffer(),
+      },
+    );
+    return responseValue<DiagnosisState>(response);
+  },
+  analyzeDiagnosis: (
+    id: string,
+    input: {
+      threshold?: number;
+      minShotSeconds?: number;
+      force?: boolean;
+      useAgent?: boolean;
+      formats?: Array<'pdf' | 'pptx' | 'mp3'>;
+    } = {},
+  ) =>
+    request<DiagnosisState>(
+      `/projects/${encodeURIComponent(id)}/diagnosis/analyze`,
+      json(input),
+    ),
+  exportDiagnosis: (
+    id: string,
+    formats: Array<'pdf' | 'pptx' | 'mp3'> = ['pdf', 'pptx', 'mp3'],
+  ) =>
+    request<DiagnosisState>(
+      `/projects/${encodeURIComponent(id)}/diagnosis/exports`,
+      json({ formats }),
     ),
   importReference: async (id: string, file: File, force = false) => {
     const response = await fetch(

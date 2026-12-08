@@ -250,6 +250,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{id}/diagnosis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the uploaded short film and diagnosis report. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Short-film diagnosis state. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DiagnosisState"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/diagnosis/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload a short film for shot, rhythm, sound, emotion and copy diagnosis. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Imported diagnosis source. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DiagnosisState"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/diagnosis/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Analyze the uploaded short film and generate timecoded fixes plus PDF/PPTX/MP3 exports. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Diagnosis result. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DiagnosisState"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{id}/diagnosis/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Regenerate PDF, PPTX or MP3 diagnosis exports from the same report. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Diagnosis result. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DiagnosisState"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/diagnostics": {
         parameters: {
             query?: never;
@@ -2794,6 +2938,322 @@ export interface components {
                 attribution: string;
                 assetBoundary: string;
             };
+        };
+        DiagnosisReport: {
+            /** @constant */
+            schema: "openstudio.short-film-diagnosis/1";
+            /** Format: uuid */
+            projectId: string;
+            sourceSha256: string;
+            generatedAt: string;
+            source: {
+                name: string;
+                width: number;
+                height: number;
+                fps: number;
+                duration: number;
+                /** @enum {string} */
+                aspect: "9:16" | "16:9" | "1:1" | "other";
+                hasAudio: boolean;
+            };
+            overall: {
+                score: number;
+                verdict: string;
+                /** @default [] */
+                strengths: string[];
+                /** @default [] */
+                weaknesses: string[];
+            };
+            /** @default [] */
+            firstThree: string[];
+            /** @default [] */
+            issues: {
+                id: string;
+                rank: number;
+                /** @enum {string} */
+                severity: "critical" | "major" | "minor";
+                /** @enum {string} */
+                dimension: "structure" | "shot" | "rhythm" | "sound" | "emotion" | "visual" | "copy";
+                shotId: string | null;
+                start: number;
+                end: number;
+                title: string;
+                evidence: string;
+                problem: string;
+                fix: string;
+                acceptance: string;
+                /** @enum {string} */
+                source: "rule" | "agent";
+                estimatedMinutes?: number;
+            }[];
+            /** @default [] */
+            executionPlan: {
+                round: number;
+                title: string;
+                /** @default [] */
+                issueIds: string[];
+                action: string;
+                acceptance: string;
+            }[];
+            shots: {
+                id: string;
+                index: number;
+                t0: number;
+                t1: number;
+                duration: number;
+                keyframes: {
+                    /** @enum {string} */
+                    label: "first" | "middle" | "last";
+                    at: number;
+                    file: string;
+                }[];
+                /** @default [] */
+                text: string[];
+                layout: {
+                    textDensity: number;
+                    textBlockCount: number;
+                    headlineCount: number;
+                    /** @enum {string} */
+                    alignment: "left" | "center" | "right" | "mixed" | "none";
+                    faceCount: number;
+                    faceCoverage: number;
+                };
+                meanLuma: number;
+                contrast: number;
+                motion: {
+                    preset: string;
+                    energy: number;
+                    direction: string;
+                    transitionIn: string;
+                    transitionOut: string;
+                    confidence: number;
+                };
+                audio: {
+                    meanDb: number | null;
+                    maxDb: number | null;
+                    silenceRatio: number;
+                } | null;
+                speech: {
+                    text: string;
+                    chars: number;
+                    charsPerSecond: number;
+                } | null;
+            }[];
+            transcript: {
+                text: string;
+                language: string;
+                segments: number;
+                source: string;
+            } | null;
+            audio: {
+                lufs: number | null;
+                truePeak: number | null;
+                silenceRatio: number;
+                silenceWindows: {
+                    t0: number;
+                    t1: number;
+                }[];
+            } | null;
+            evidence: {
+                contactSheet: string;
+                reportHtml: string;
+                transcriptJson: string | null;
+                transcriptVtt: string | null;
+                audioJson: string | null;
+            };
+            agent: {
+                /** @enum {string} */
+                status: "used" | "not_configured" | "failed";
+                model?: string;
+                error?: string;
+            };
+            exports: {
+                /** @enum {string} */
+                status: "ready" | "partial" | "failed";
+                pdf?: string;
+                pptx?: string;
+                mp3?: string;
+                /** @default [] */
+                errors: string[];
+            };
+            analyzer: {
+                version: string;
+                sceneDetector: string;
+                vision: string;
+                asr: string;
+                /** @enum {string} */
+                asrStatus: "pass" | "fail" | "not_run";
+                asrError?: string;
+                threshold: number;
+                minShotSeconds: number;
+            };
+        };
+        DiagnosisState: {
+            source: {
+                /** @constant */
+                schema: "openstudio.diagnosis-source/1";
+                originalName: string;
+                file: string;
+                sha256: string;
+                bytes: number;
+                width: number;
+                height: number;
+                fps: number;
+                duration: number;
+                hasAudio: boolean;
+                /** @enum {string} */
+                aspect: "9:16" | "16:9" | "1:1" | "other";
+                importedAt: string;
+            } | null;
+            report: {
+                /** @constant */
+                schema: "openstudio.short-film-diagnosis/1";
+                /** Format: uuid */
+                projectId: string;
+                sourceSha256: string;
+                generatedAt: string;
+                source: {
+                    name: string;
+                    width: number;
+                    height: number;
+                    fps: number;
+                    duration: number;
+                    /** @enum {string} */
+                    aspect: "9:16" | "16:9" | "1:1" | "other";
+                    hasAudio: boolean;
+                };
+                overall: {
+                    score: number;
+                    verdict: string;
+                    /** @default [] */
+                    strengths: string[];
+                    /** @default [] */
+                    weaknesses: string[];
+                };
+                /** @default [] */
+                firstThree: string[];
+                /** @default [] */
+                issues: {
+                    id: string;
+                    rank: number;
+                    /** @enum {string} */
+                    severity: "critical" | "major" | "minor";
+                    /** @enum {string} */
+                    dimension: "structure" | "shot" | "rhythm" | "sound" | "emotion" | "visual" | "copy";
+                    shotId: string | null;
+                    start: number;
+                    end: number;
+                    title: string;
+                    evidence: string;
+                    problem: string;
+                    fix: string;
+                    acceptance: string;
+                    /** @enum {string} */
+                    source: "rule" | "agent";
+                    estimatedMinutes?: number;
+                }[];
+                /** @default [] */
+                executionPlan: {
+                    round: number;
+                    title: string;
+                    /** @default [] */
+                    issueIds: string[];
+                    action: string;
+                    acceptance: string;
+                }[];
+                shots: {
+                    id: string;
+                    index: number;
+                    t0: number;
+                    t1: number;
+                    duration: number;
+                    keyframes: {
+                        /** @enum {string} */
+                        label: "first" | "middle" | "last";
+                        at: number;
+                        file: string;
+                    }[];
+                    /** @default [] */
+                    text: string[];
+                    layout: {
+                        textDensity: number;
+                        textBlockCount: number;
+                        headlineCount: number;
+                        /** @enum {string} */
+                        alignment: "left" | "center" | "right" | "mixed" | "none";
+                        faceCount: number;
+                        faceCoverage: number;
+                    };
+                    meanLuma: number;
+                    contrast: number;
+                    motion: {
+                        preset: string;
+                        energy: number;
+                        direction: string;
+                        transitionIn: string;
+                        transitionOut: string;
+                        confidence: number;
+                    };
+                    audio: {
+                        meanDb: number | null;
+                        maxDb: number | null;
+                        silenceRatio: number;
+                    } | null;
+                    speech: {
+                        text: string;
+                        chars: number;
+                        charsPerSecond: number;
+                    } | null;
+                }[];
+                transcript: {
+                    text: string;
+                    language: string;
+                    segments: number;
+                    source: string;
+                } | null;
+                audio: {
+                    lufs: number | null;
+                    truePeak: number | null;
+                    silenceRatio: number;
+                    silenceWindows: {
+                        t0: number;
+                        t1: number;
+                    }[];
+                } | null;
+                evidence: {
+                    contactSheet: string;
+                    reportHtml: string;
+                    transcriptJson: string | null;
+                    transcriptVtt: string | null;
+                    audioJson: string | null;
+                };
+                agent: {
+                    /** @enum {string} */
+                    status: "used" | "not_configured" | "failed";
+                    model?: string;
+                    error?: string;
+                };
+                exports: {
+                    /** @enum {string} */
+                    status: "ready" | "partial" | "failed";
+                    pdf?: string;
+                    pptx?: string;
+                    mp3?: string;
+                    /** @default [] */
+                    errors: string[];
+                };
+                analyzer: {
+                    version: string;
+                    sceneDetector: string;
+                    vision: string;
+                    asr: string;
+                    /** @enum {string} */
+                    asrStatus: "pass" | "fail" | "not_run";
+                    asrError?: string;
+                    threshold: number;
+                    minShotSeconds: number;
+                };
+            } | null;
         };
         CanvasImportReport: {
             /** @enum {string} */

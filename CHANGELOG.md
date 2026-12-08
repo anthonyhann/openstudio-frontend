@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- AI short-film diagnosis stage with upload, video playback, issue markers, shot/timecoded findings, first-three fixes, execution plan and contact-sheet evidence.
+- PDF, PPT and MP3 downloads generated from the same diagnosis report.
+- The workbench now surfaces ASR coverage (`pass`/`fail`/`not_run`) and the reason speech analysis was skipped; portrait contact sheets keep the original frame ratio.
+- Backend contract handshake `2026-12-08.1`.
+
 ## 0.1.0 — 2026-12-07
 
 First public beta of the OpenStudio desktop producer desk.

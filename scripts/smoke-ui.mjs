@@ -167,7 +167,7 @@ async function main() {
       `preview frame looks black (YAVG=${probe.stdout.trim()})`,
     );
 
-    await page.getByRole('button', { name: '诊断' }).click();
+    await page.getByRole('button', { name: '环境诊断', exact: true }).click();
     await page.getByRole('heading', { name: 'OpenStudio 诊断' }).waitFor();
     await page.locator('.diagnostics-modal button', { hasText: '关闭' }).click();
 
@@ -292,6 +292,67 @@ async function main() {
       Number.isFinite(canvasLuma) && canvasLuma > 1,
       `imported canvas preview looks black (YAVG=${canvasProbe.stdout.trim()})`,
     );
+
+    const diagnosisDir = join(dataDir, 'diagnosis-demo');
+    await mkdir(diagnosisDir, { recursive: true });
+    const diagnosisParts = [];
+    for (const [index, color] of ['0000ff', 'ff0000', '00ff00', 'ffffff'].entries()) {
+      const part = join(diagnosisDir, `part-${index}.mp4`);
+      await runFile('ffmpeg', [
+        '-v', 'error', '-y',
+        '-f', 'lavfi',
+        '-i', `color=c=0x${color}:s=640x360:r=30:d=8`,
+        '-an',
+        '-c:v', 'libx264',
+        '-pix_fmt', 'yuv420p',
+        part,
+      ]);
+      diagnosisParts.push(part);
+    }
+    const diagnosisList = join(diagnosisDir, 'concat.txt');
+    await writeFile(
+      diagnosisList,
+      diagnosisParts.map((file) => `file '${file.replace(/'/g, "'\\''")}'`).join('\n'),
+    );
+    const diagnosisVideo = join(diagnosisDir, 'diagnosis.mp4');
+    await runFile('ffmpeg', [
+      '-v', 'error', '-y',
+      '-f', 'concat',
+      '-safe', '0',
+      '-i', diagnosisList,
+      '-c', 'copy',
+      diagnosisVideo,
+    ]);
+    await page.locator('.stage-nav button', { hasText: '诊断' }).click();
+    await page.locator('.diagnosis-panel input[type=file]').setInputFiles(diagnosisVideo);
+    await page.locator('.diagnosis-source-card').waitFor({ timeout: 30_000 });
+    await page.getByRole('button', { name: /开始诊断|重新诊断/ }).click();
+    await page.locator('.diagnosis-issue-card').first().waitFor({ timeout: 120_000 });
+    await page.locator('.diagnosis-first-card').first().waitFor({ timeout: 30_000 });
+    assert.ok(
+      (await page.locator('.diagnosis-export-links a').count()) === 3,
+      'diagnosis exports are missing',
+    );
+    assert.ok(
+      (await page.locator('.diagnosis-timeline-dot').count()) > 0,
+      'diagnosis timeline markers are missing',
+    );
+    await page
+      .locator('.diagnosis-agent-status')
+      .filter({ hasText: '口播转写' })
+      .waitFor({ timeout: 10_000 });
+    await page.locator('.diagnosis-video-card video').evaluate(
+      (video) =>
+        new Promise((resolve) => {
+          if (video.readyState >= 1) resolve(true);
+          else video.addEventListener('loadedmetadata', () => resolve(true), { once: true });
+        }),
+    );
+    await page.locator('.diagnosis-issue-card').last().click();
+    await page.waitForTimeout(300);
+    const videoTime = await page.locator('.diagnosis-video-card video').evaluate((video) => video.currentTime);
+    assert.ok(Number(videoTime) > 0, 'diagnosis issue did not seek the film');
+    await page.locator('.diagnosis-workbench').screenshot({ path: '/tmp/openstudio-diagnosis-ui.png' });
 
     assert.deepEqual(pageErrors, [], `page errors: ${pageErrors.join(' | ')}`);
     assert.deepEqual(consoleErrors, [], `console errors: ${consoleErrors.join(' | ')}`);

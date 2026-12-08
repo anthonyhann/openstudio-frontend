@@ -45,9 +45,11 @@ The Storyboard stage includes a searchable `STYLE DISTILLATION` registry: 61 aud
 
 `EXTERNAL CANVAS` imports a selected folder containing `index.html` / `film.html`: the backend detects `window.renderAt(t)` / `window.seek(t)` / `window.film.frame(t)`, infers width/height/fps/duration, inlines local scripts/styles/JSON, rewrites absolute paths and returns warnings. The desktop workbench previews the conversion, lets you correct metadata, then installs it as a reversible custom-film source. Imported films still pass G4/G5/G6 before signoff.
 
+`SHORT FILM DIAGNOSIS` is a separate stage: upload a film, watch it in the workbench, jump to each timecoded finding, read the first three fixes and download the same report as PDF, PPT or MP3. Findings cover structure, shot, rhythm, sound, emotion, visual and copy; every card shows the exact time range, evidence, fix and acceptance. The workbench also shows whether speech transcription actually ran, so a missing ASR model or audio track is explicit rather than hidden.
+
 **For AI agents:** paste this into your coding agent:
 
-> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-07.4` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
+> Read the OpenStudio frontend and backend READMEs. Clone both repositories as sibling directories, build the backend, build the frontend, and launch the Electron shell. Verify the injected backend reports contract `2026-12-08.1` before making changes. Never commit provider keys, local projects, voice samples, signing material or generated release bundles.
 
 ## Run in development
 
@@ -172,7 +174,7 @@ Models and Voicebox profiles live under Electron userData (`voicebox/` and `asr-
 
 ## Safety and versioning
 
-- The renderer rejects an API whose `contractVersion` does not match `2026-12-07.4`.
+- The renderer rejects an API whose `contractVersion` does not match `2026-12-08.1`.
 - Provider keys are stored by the backend, never in the renderer or project files.
 - The packaged page uses a local-only CSP.
 - External Agents get the backend MCP surface, not owner signoff, cover selection or publish controls.

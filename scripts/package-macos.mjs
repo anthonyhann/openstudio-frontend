@@ -121,7 +121,16 @@ await fs.cp(join(backend, 'node_modules', 'playwright-core'), join(backendDir, '
 });
 await fs.copyFile(join(backend, 'package.json'), join(backendDir, 'package.json'));
 await fs.mkdir(join(backendDir, 'LICENSES'), { recursive: true });
-for (const packageName of ['fastify', '@fastify/cors', 'zod', 'playwright-core', 'diff']) {
+for (const packageName of [
+  'fastify',
+  '@fastify/cors',
+  'zod',
+  'playwright-core',
+  'diff',
+  'pptxgenjs',
+  'jszip',
+  'image-size',
+]) {
   const source = join(backend, 'node_modules', packageName);
   const destination = join(backendDir, 'LICENSES', packageName.replace('/', '-'));
   await fs.mkdir(destination, { recursive: true });
@@ -147,6 +156,9 @@ OpenStudio's local backend bundles these runtime libraries:
 - Zod — MIT — https://github.com/colinhacks/zod
 - Playwright Core — Apache-2.0 — https://github.com/microsoft/playwright
 - jsdiff — BSD-3-Clause — https://github.com/kpdecker/jsdiff
+- PptxGenJS — MIT — https://github.com/gitbrent/PptxGenJS
+- JSZip — MIT (or GPL-3.0-or-later, used under MIT) — https://github.com/Stuk/jszip
+- image-size — MIT — https://github.com/image-size/image-size
 
 OpenStudio also bundles pinned, unmodified local runtimes:
 

@@ -722,6 +722,120 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .agent-manual[open] summary { margin-bottom: 7px; }
 .agent-manual > button { justify-self: start; }
 
+.diagnosis-panel { display: grid; gap: 9px; }
+.diagnosis-upload-card { display: grid; gap: 9px; border: 1px solid rgba(255,122,69,.24); border-radius: 12px; padding: 11px; background: linear-gradient(160deg, rgba(255,122,69,.07), rgba(255,255,255,.012)); }
+.diagnosis-upload-card > div:first-child { display: grid; gap: 3px; }
+.diagnosis-upload-card b { font-size: 11px; }
+.diagnosis-upload-card small { color: var(--faint); font-size: 8px; line-height: 1.5; }
+.diagnosis-upload-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.diagnosis-source-card { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 9px; background: rgba(255,255,255,.015); }
+.diagnosis-source-card > div { display: grid; gap: 2px; min-width: 0; }
+.diagnosis-source-card b { font-size: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.diagnosis-source-card small { color: var(--faint); font-size: 7px; }
+.diagnosis-score-card { display: flex; align-items: center; gap: 12px; border: 1px solid rgba(94,234,212,.2); border-radius: 11px; padding: 10px; background: rgba(94,234,212,.035); }
+.diagnosis-score-number { font: 700 34px "SF Mono", monospace; color: var(--mint); line-height: 1; }
+.diagnosis-score-card > div:last-child { display: grid; gap: 3px; }
+.diagnosis-score-card b { font-size: 9px; line-height: 1.5; }
+.diagnosis-score-card small { color: var(--faint); font-size: 7px; }
+.diagnosis-first-mini, .diagnosis-export-card { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 9px; background: rgba(255,255,255,.015); }
+.diagnosis-subhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.diagnosis-subhead b { font-size: 9px; }
+.diagnosis-subhead small { color: var(--faint); font: 7px "SF Mono", monospace; letter-spacing: .1em; }
+.diagnosis-subhead a { color: var(--mint); font-size: 8px; text-decoration: none; }
+.diagnosis-first-row { display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.05); }
+.diagnosis-first-row > span { color: var(--accent); font: 700 13px "SF Mono", monospace; }
+.diagnosis-first-row > div { display: grid; gap: 2px; }
+.diagnosis-first-row b { font-size: 9px; }
+.diagnosis-first-row small { color: var(--faint); font: 7px "SF Mono", monospace; }
+.diagnosis-first-row p { margin: 2px 0 0; color: var(--muted); font-size: 8px; line-height: 1.45; }
+.diagnosis-export-links { display: flex; gap: 5px; flex-wrap: wrap; }
+.diagnosis-export-links a { display: inline-flex; align-items: center; justify-content: center; min-width: 54px; padding: 5px 8px; border: 1px solid rgba(94,234,212,.28); border-radius: 6px; color: var(--mint); font: 8px "SF Mono", monospace; text-decoration: none; }
+.diagnosis-export-links a:hover { background: rgba(94,234,212,.07); }
+.diagnosis-export-errors { display: grid; gap: 2px; }
+.diagnosis-export-errors small { color: var(--danger); font-size: 7px; line-height: 1.4; }
+.diagnosis-agent-status { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.diagnosis-agent-status small { color: var(--faint); font-size: 7px; }
+.diagnosis-workbench { display: grid; gap: 12px; padding-bottom: 24px; }
+.diagnosis-empty { min-height: 520px; place-items: center; }
+.diagnosis-empty-hero { width: min(820px, 100%); display: grid; gap: 14px; border: 1px solid rgba(255,122,69,.22); border-radius: 18px; padding: 36px; background: radial-gradient(circle at 84% 5%, rgba(255,122,69,.19), transparent 32%), linear-gradient(145deg, rgba(17,21,31,.95), rgba(8,10,15,.97)); box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+.diagnosis-empty-hero .eyebrow { color: var(--accent); font: 9px "SF Mono", monospace; letter-spacing: .18em; }
+.diagnosis-empty-hero h2 { margin: 0; font-size: 36px; letter-spacing: -.06em; line-height: 1.1; }
+.diagnosis-empty-hero p { margin: 0; max-width: 620px; color: var(--muted); font-size: 12px; line-height: 1.75; }
+.diagnosis-empty-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.diagnosis-empty-grid span { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 9px; padding: 9px; color: var(--muted); font-size: 9px; }
+.diagnosis-empty-grid b { color: var(--mint); font: 10px "SF Mono", monospace; }
+.diagnosis-workbench-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border: 1px solid var(--line); border-radius: 13px; padding: 13px 15px; background: rgba(255,255,255,.018); }
+.diagnosis-workbench-head > div:first-child { display: grid; gap: 3px; min-width: 0; }
+.diagnosis-workbench-head h2 { margin: 0; font-size: 22px; letter-spacing: -.035em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.diagnosis-workbench-head small { color: var(--faint); font: 8px "SF Mono", monospace; }
+.diagnosis-head-score { display: flex; align-items: center; gap: 10px; min-width: 240px; }
+.diagnosis-head-score b { color: var(--mint); font: 700 38px "SF Mono", monospace; line-height: 1; }
+.diagnosis-head-score span { color: var(--muted); font-size: 9px; line-height: 1.5; }
+.diagnosis-video-card { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 13px; padding: 10px; background: #07090d; }
+.diagnosis-video-card video { width: 100%; max-height: 52vh; border-radius: 8px; background: #000; }
+.diagnosis-timeline { position: relative; height: 24px; margin: 2px 4px 0; }
+.diagnosis-timeline-shots { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,.06); }
+.diagnosis-timeline-shots span { border-right: 1px solid rgba(0,0,0,.35); background: linear-gradient(90deg, rgba(255,255,255,.13), rgba(255,255,255,.06)); }
+.diagnosis-timeline-shots span:last-child { border-right: 0; }
+.diagnosis-timeline-dot { position: absolute; top: 1px; width: 9px; height: 9px; padding: 0; border-radius: 50%; transform: translateX(-50%); border: 1px solid rgba(0,0,0,.55); }
+.diagnosis-timeline-dot.critical { background: #ff6b78; box-shadow: 0 0 0 3px rgba(255,107,120,.14); }
+.diagnosis-timeline-dot.major { background: #f3b94d; box-shadow: 0 0 0 3px rgba(243,185,77,.12); }
+.diagnosis-timeline-dot.minor { background: #9aa3b2; box-shadow: 0 0 0 3px rgba(154,163,178,.1); }
+.diagnosis-video-legend { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; color: var(--faint); font-size: 7px; }
+.diagnosis-video-legend span { display: inline-flex; gap: 4px; align-items: center; }
+.diagnosis-video-legend i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.diagnosis-video-legend i.critical { background: #ff6b78; }
+.diagnosis-video-legend i.major { background: #f3b94d; }
+.diagnosis-video-legend i.minor { background: #9aa3b2; }
+.diagnosis-legend-note { margin-left: auto; }
+.diagnosis-summary-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 10px; }
+.diagnosis-summary-card { display: grid; gap: 7px; border: 1px solid var(--line); border-radius: 12px; padding: 11px; background: rgba(255,255,255,.017); }
+.diagnosis-first-card { display: grid; grid-template-columns: 26px minmax(0,1fr); gap: 7px; text-align: left; padding: 7px 0 0; border: 0; border-top: 1px solid rgba(255,255,255,.06); background: none; }
+.diagnosis-first-card > span { color: var(--accent); font: 700 14px "SF Mono", monospace; }
+.diagnosis-first-card > div { display: grid; gap: 2px; }
+.diagnosis-first-card b { font-size: 9px; }
+.diagnosis-first-card small { color: var(--faint); font: 7px "SF Mono", monospace; }
+.diagnosis-first-card p { margin: 2px 0 0; color: var(--muted); font-size: 8px; line-height: 1.45; }
+.diagnosis-round { display: grid; gap: 2px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,.05); }
+.diagnosis-round span { color: var(--mint); font: 7px "SF Mono", monospace; letter-spacing: .1em; }
+.diagnosis-round b { font-size: 9px; }
+.diagnosis-round p { margin: 2px 0; color: var(--muted); font-size: 8px; line-height: 1.45; }
+.diagnosis-round small { color: var(--faint); font-size: 7px; line-height: 1.4; }
+.diagnosis-issue-section { display: grid; gap: 9px; }
+.diagnosis-issue-toolbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+.diagnosis-issue-toolbar > div:first-child { display: grid; gap: 2px; }
+.diagnosis-issue-toolbar b { font-size: 10px; }
+.diagnosis-filter-row { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.diagnosis-filter-row button { padding: 4px 7px; border: 1px solid var(--line); border-radius: 999px; color: var(--faint); background: rgba(255,255,255,.02); font-size: 7px; }
+.diagnosis-filter-row button.active { border-color: rgba(255,122,69,.4); color: var(--accent); background: rgba(255,122,69,.07); }
+.diagnosis-issue-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.diagnosis-issue-card { display: grid; grid-template-columns: 160px minmax(0,1fr); gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 9px; background: rgba(255,255,255,.014); cursor: pointer; text-align: left; }
+.diagnosis-issue-card:hover, .diagnosis-issue-card.selected { border-color: rgba(255,122,69,.42); background: rgba(255,122,69,.035); }
+.diagnosis-issue-card.critical { border-left: 2px solid #ff6b78; }
+.diagnosis-issue-card.major { border-left: 2px solid #f3b94d; }
+.diagnosis-issue-card.minor { border-left: 2px solid #6b7280; }
+.diagnosis-issue-media { position: relative; min-height: 118px; border-radius: 8px; overflow: hidden; background: #05070b; }
+.diagnosis-issue-media img { width: 100%; height: 100%; object-fit: cover; min-height: 118px; display: block; }
+.diagnosis-issue-media .chip { position: absolute; left: 6px; top: 6px; }
+.diagnosis-issue-body { display: grid; gap: 5px; min-width: 0; }
+.diagnosis-issue-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.diagnosis-issue-meta span { color: var(--accent); font: 700 9px "SF Mono", monospace; }
+.diagnosis-issue-meta b { font: 7px "SF Mono", monospace; color: var(--muted); }
+.diagnosis-issue-meta small { color: var(--faint); font-size: 7px; margin-left: auto; }
+.diagnosis-issue-body h3 { margin: 0; font-size: 12px; line-height: 1.35; }
+.diagnosis-issue-block { display: grid; gap: 1px; }
+.diagnosis-issue-block small, .diagnosis-issue-acceptance small { color: var(--faint); font-size: 7px; letter-spacing: .06em; }
+.diagnosis-issue-block p, .diagnosis-issue-acceptance p { margin: 0; color: var(--muted); font-size: 8px; line-height: 1.45; }
+.diagnosis-fix { color: var(--text) !important; border-left: 2px solid rgba(255,122,69,.55); padding-left: 6px; }
+.diagnosis-issue-acceptance { border-top: 1px solid rgba(255,255,255,.05); padding-top: 4px; }
+.diagnosis-evidence-card { display: grid; gap: 7px; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: rgba(255,255,255,.014); }
+.diagnosis-evidence-card img { width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+.diagnosis-evidence-card > small { color: var(--faint); font-size: 7px; }
+.diagnosis-waiting-card { display: grid; gap: 5px; border: 1px dashed rgba(243,185,77,.25); border-radius: 12px; padding: 18px; background: rgba(243,185,77,.025); }
+.diagnosis-waiting-card b { font-size: 11px; }
+.diagnosis-waiting-card small { color: var(--muted); font-size: 9px; }
+.diagnosis-panel .chip.bad { color: #ff9ca7; border-color: rgba(255,107,120,.3); }
+
 .busy-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; background: #181b25; border: 1px solid var(--line-strong); color: var(--text); padding: 9px 13px; border-radius: 999px; font-size: 10px; z-index: 60; box-shadow: 0 16px 40px rgba(0,0,0,.45); }
 .busy-bar span { width: 12px; height: 12px; border: 1.5px solid rgba(255,255,255,.2); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

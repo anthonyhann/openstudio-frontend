@@ -4,6 +4,7 @@ import {
   EXPECTED_CONTRACT_VERSION,
   api,
   coverDownloadUrl,
+  diagnosisMediaUrl,
   downloadUrl,
   mediaUrl,
   previewUrl,
@@ -14,6 +15,9 @@ import {
   type CoverVariant,
   type Candidate,
   type Diagnostics,
+  type DiagnosisIssue,
+  type DiagnosisReport,
+  type DiagnosisState,
   type FilmAspect,
   type FamilyPublishPackage,
   type GateId,
@@ -44,11 +48,12 @@ import {
 import { ReferencePanel, ReferenceWorkbench } from './reference';
 import { publishPlayhead, usePlayheadPlaying, usePlayheadShotId, usePlayheadTime } from './playhead';
 
-type WorkspaceView = Stage | 'reference';
+type WorkspaceView = Stage | 'reference' | 'diagnosis';
 
 const STAGES: Array<{ id: WorkspaceView; label: string; hint: string }> = [
   { id: 'script', label: '脚本', hint: '冻结输入' },
   { id: 'reference', label: '参考片', hint: 'R2 复刻工作台' },
+  { id: 'diagnosis', label: '诊断', hint: '问题定位 · 三件套' },
   { id: 'storyboard', label: '分镜', hint: 'ShotSpec v1/v2' },
   { id: 'voice', label: '配音', hint: '克隆/服务商' },
   { id: 'review', label: '审片', hint: '预览与终渲' },
@@ -235,6 +240,8 @@ function resizeTimelineForCanvas(
 export function App() {
   const [projects, setProjects] = React.useState<ProjectSummary[]>([]);
   const [snapshot, setSnapshot] = React.useState<Snapshot | null>(null);
+  const [diagnosis, setDiagnosis] = React.useState<DiagnosisState | null>(null);
+  const [diagnosisError, setDiagnosisError] = React.useState('');
   const [view, setView] = React.useState<WorkspaceView>('script');
   const [busy, setBusy] = React.useState('');
   const [error, setError] = React.useState('');
@@ -377,6 +384,22 @@ export function App() {
           );
           return;
         }
+        if (event.type === 'diagnosis.progress') {
+          setLiveText(
+            event.message
+              ? `诊断 · ${event.message}${event.percent !== undefined ? ` · ${event.percent}%` : ''}`
+              : '短片诊断中',
+          );
+          return;
+        }
+        if (event.type === 'diagnosis.updated') {
+          setLiveText('短片诊断已更新');
+          window.clearTimeout(refreshTimer);
+          refreshTimer = window.setTimeout(() => {
+            void api.diagnosis(projectId).then(setDiagnosis).catch(() => undefined);
+          }, 300);
+          return;
+        }
         if (event.type === 'reference.updated') {
           setLiveText('参考片状态已更新');
         }
@@ -411,6 +434,27 @@ export function App() {
     setStylePackManual(false);
     setStyleRecommendation(null);
     setStylePackError('');
+    setDiagnosis(null);
+    setDiagnosisError('');
+  }, [snapshot?.manifest.id]);
+
+  React.useEffect(() => {
+    if (!snapshot) return;
+    let cancelled = false;
+    void api
+      .diagnosis(snapshot.manifest.id)
+      .then((state) => {
+        if (!cancelled) {
+          setDiagnosis(state);
+          setDiagnosisError('');
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setDiagnosisError(errorMessage(error));
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [snapshot?.manifest.id]);
 
   React.useEffect(() => {
@@ -626,7 +670,7 @@ export function App() {
           {view}
           {view === 'script' && scriptSealed ? ' · frozen' : ''}
         </span>
-          <button className="ghost" onClick={() => setShowDiagnostics(true)}>诊断</button>
+          <button className="ghost" onClick={() => setShowDiagnostics(true)}>环境诊断</button>
           <button
             className="ghost"
             disabled={Boolean(busy) || snapshot.operations.length <= 1}
@@ -673,42 +717,52 @@ export function App() {
               ))}
             </nav>
           </div>
-          <div className="rail-section">
-            <span className="section-label">SHOTS · {snapshot.timeline.shots.length}</span>
-            <div className="shot-list" ref={shotListRef}>
-              {snapshot.timeline.shots.map((shot) => (
-                <button
-                  key={shot.id}
-                  data-shot-id={shot.id}
-                  className={`shot-row ${selectedShotId === shot.id ? 'selected' : ''} ${playheadShotId === shot.id ? 'current' : ''}`}
-                  onClick={() => {
-                    previewControllerRef.current?.seek(shot.t0);
-                    setSelectedShotId(shot.id);
-                    setView('storyboard');
-                  }}
-                >
-                  <span className="shot-dot" style={{ background: shot.accent }} />
-                  <span><b>{shot.title}</b><small>{fmtTime(shot.t0)} — {fmtTime(shot.t1)}</small></span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="rail-section gate-stack">
-            <span className="section-label">GATES</span>
-            {GATES.map((gate) => {
-              const chip = gateChip(gateLatest(snapshot, gate));
-              return (
-                <div className="gate-mini" key={gate}>
-                  <span>{gate}</span>
-                  <span className={`chip ${chip.className}`}>{chip.label}</span>
+          {view !== 'diagnosis' ? (
+            <>
+              <div className="rail-section">
+                <span className="section-label">SHOTS · {snapshot.timeline.shots.length}</span>
+                <div className="shot-list" ref={shotListRef}>
+                  {snapshot.timeline.shots.map((shot) => (
+                    <button
+                      key={shot.id}
+                      data-shot-id={shot.id}
+                      className={`shot-row ${selectedShotId === shot.id ? 'selected' : ''} ${playheadShotId === shot.id ? 'current' : ''}`}
+                      onClick={() => {
+                        previewControllerRef.current?.seek(shot.t0);
+                        setSelectedShotId(shot.id);
+                        setView('storyboard');
+                      }}
+                    >
+                      <span className="shot-dot" style={{ background: shot.accent }} />
+                      <span><b>{shot.title}</b><small>{fmtTime(shot.t0)} — {fmtTime(shot.t1)}</small></span>
+                    </button>
+                  ))}
                 </div>
-              );
-            })}
-          </div>
+              </div>
+              <div className="rail-section gate-stack">
+                <span className="section-label">GATES</span>
+                {GATES.map((gate) => {
+                  const chip = gateChip(gateLatest(snapshot, gate));
+                  return (
+                    <div className="gate-mini" key={gate}>
+                      <span>{gate}</span>
+                      <span className={`chip ${chip.className}`}>{chip.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          ) : null}
         </aside>
 
         <main className="center-stage">
-          {view === 'reference' ? (
+          {view === 'diagnosis' ? (
+            <DiagnosisWorkbench
+              snapshot={snapshot}
+              diagnosis={diagnosis}
+              error={diagnosisError}
+            />
+          ) : view === 'reference' ? (
             <ReferenceWorkbench
               snapshot={snapshot}
               selectedReferenceId={selectedReferenceId}
@@ -792,6 +846,19 @@ export function App() {
                 onSnapshot={setSnapshot}
               />
             ) : null}
+            {view === 'diagnosis' ? (
+              <DiagnosisPanel
+                snapshot={snapshot}
+                diagnosis={diagnosis}
+                error={diagnosisError}
+                busy={busy}
+                work={work}
+                onDiagnosis={(next) => {
+                  setDiagnosis(next);
+                  setDiagnosisError('');
+                }}
+              />
+            ) : null}
             {view === 'script' ? (
               <ScriptPanel
                 snapshot={snapshot}
@@ -857,17 +924,19 @@ export function App() {
                 onOpenProject={(projectId) => void refresh(projectId)}
               />
             ) : null}
-            <AgentPanel
-              snapshot={snapshot}
-              busy={busy}
-              work={work}
-              onSnapshot={setSnapshot}
-              onPreviewCandidate={(candidate) => setPreviewCandidateId(candidate.id)}
-              styleRecommendation={styleRecommendation}
-              styleCatalog={styleCatalog}
-              selectedStylePackId={selectedStylePackId}
-              onSelectStylePack={chooseStylePack}
-            />
+            {view !== 'diagnosis' ? (
+              <AgentPanel
+                snapshot={snapshot}
+                busy={busy}
+                work={work}
+                onSnapshot={setSnapshot}
+                onPreviewCandidate={(candidate) => setPreviewCandidateId(candidate.id)}
+                styleRecommendation={styleRecommendation}
+                styleCatalog={styleCatalog}
+                selectedStylePackId={selectedStylePackId}
+                onSelectStylePack={chooseStylePack}
+              />
+            ) : null}
           </div>
         </aside>
       </div>
@@ -5368,6 +5437,511 @@ function PublishPanel({
           ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+const DIAGNOSIS_DIMENSION_LABEL: Record<DiagnosisIssue['dimension'], string> = {
+  structure: '结构',
+  shot: '镜头',
+  rhythm: '节奏',
+  sound: '声音',
+  emotion: '情绪',
+  visual: '画面',
+  copy: '文案',
+};
+
+const DIAGNOSIS_SEVERITY_LABEL: Record<DiagnosisIssue['severity'], string> = {
+  critical: '必须重做',
+  major: '第一轮修',
+  minor: '打磨项',
+};
+
+function diagnosisShot(report: DiagnosisReport, issue: DiagnosisIssue) {
+  return issue.shotId ? report.shots.find((shot) => shot.id === issue.shotId) ?? null : null;
+}
+
+function diagnosisIssueImage(report: DiagnosisReport, issue: DiagnosisIssue) {
+  const shot = diagnosisShot(report, issue);
+  return (
+    shot?.keyframes.find((keyframe) => keyframe.label === 'middle') ??
+    shot?.keyframes[0] ??
+    report.shots[0]?.keyframes.find((keyframe) => keyframe.label === 'middle') ??
+    report.shots[0]?.keyframes[0] ??
+    null
+  );
+}
+
+function diagnosisIssueLabel(report: DiagnosisReport, issue: DiagnosisIssue) {
+  const shot = diagnosisShot(report, issue);
+  return `${fmtTime(issue.start)}–${fmtTime(issue.end)}${shot ? ` · 镜头 ${shot.index + 1}` : ''}`;
+}
+
+function DiagnosisPanel({
+  snapshot,
+  diagnosis,
+  error,
+  busy,
+  work,
+  onDiagnosis,
+}: {
+  snapshot: Snapshot;
+  diagnosis: DiagnosisState | null;
+  error: string;
+  busy: string;
+  work: Work;
+  onDiagnosis: (value: DiagnosisState) => void;
+}) {
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const source = diagnosis?.source ?? null;
+  const report = diagnosis?.report ?? null;
+  const firstThree = report
+    ? report.firstThree
+        .map((id) => report.issues.find((issue) => issue.id === id))
+        .filter((issue): issue is DiagnosisIssue => Boolean(issue))
+    : [];
+  const upload = (file?: File) => {
+    if (!file) return;
+    void work(
+      '上传短片',
+      () => api.importDiagnosis(snapshot.manifest.id, file, Boolean(source)),
+      (next) => onDiagnosis(next),
+    );
+  };
+  const analyze = () => {
+    if (!source) return;
+    void work(
+      '短片诊断',
+      () =>
+        api.analyzeDiagnosis(snapshot.manifest.id, {
+          useAgent: true,
+          formats: ['pdf', 'pptx', 'mp3'],
+        }),
+      (next) => onDiagnosis(next),
+    );
+  };
+  const regenerate = () => {
+    void work(
+      '重新导出诊断',
+      () => api.exportDiagnosis(snapshot.manifest.id, ['pdf', 'pptx', 'mp3']),
+      (next) => onDiagnosis(next),
+    );
+  };
+  return (
+    <div className="panel-body diagnosis-panel">
+      {error ? <div className="runtime-error">{error}</div> : null}
+      <div className="diagnosis-upload-card">
+        <div>
+          <span className="section-label">SHORT FILM DIAGNOSIS</span>
+          <b>{source ? '替换短片或重新诊断' : '上传一条短片'}</b>
+          <small>
+            支持的镜头/节奏/声音/情绪/文案诊断，输出 PDF、PPT、MP3 三件套。
+          </small>
+        </div>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="video/mp4,video/quicktime,video/webm,video/x-matroska"
+          style={{ display: 'none' }}
+          onChange={(event) => {
+            upload(event.currentTarget.files?.[0]);
+            event.currentTarget.value = '';
+          }}
+        />
+        <div className="diagnosis-upload-actions">
+          <button className="ghost" disabled={Boolean(busy)} onClick={() => inputRef.current?.click()}>
+            {source ? '替换短片' : '选择短片'}
+          </button>
+          <button
+            className="primary"
+            disabled={Boolean(busy) || !source}
+            onClick={() => analyze()}
+          >
+            {report ? '重新诊断' : '开始诊断'}
+          </button>
+        </div>
+      </div>
+      {source ? (
+        <div className="diagnosis-source-card">
+          <div>
+            <b>{source.originalName}</b>
+            <small>
+              {source.width}×{source.height} · {source.fps.toFixed(1)}fps · {source.duration.toFixed(1)}s ·{' '}
+              {source.hasAudio ? '有音轨' : '无音轨'}
+            </small>
+          </div>
+          <span className="chip muted">SHA {source.sha256.slice(0, 7)}</span>
+        </div>
+      ) : (
+        <small className="agent-hint">先上传短片；诊断会在本地分析，不会上传到外部服务。</small>
+      )}
+      {report ? (
+        <>
+          <div className="diagnosis-score-card">
+            <div className="diagnosis-score-number">{report.overall.score}</div>
+            <div>
+              <b>{report.overall.verdict}</b>
+              <small>
+                {report.shots.length} 镜 · {report.issues.length} 个问题 ·{' '}
+                {report.agent.status === 'used' ? '含 AI 语义判断' : '规则诊断'}
+              </small>
+            </div>
+          </div>
+          <div className="diagnosis-first-mini">
+            <div className="diagnosis-subhead">
+              <b>第一轮先改三处</b>
+              <small>ROUND 1</small>
+            </div>
+            {firstThree.map((issue, index) => (
+              <div className="diagnosis-first-row" key={issue.id}>
+                <span>0{index + 1}</span>
+                <div>
+                  <b>{issue.title}</b>
+                  <small>{diagnosisIssueLabel(report, issue)}</small>
+                  <p>{issue.fix}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="diagnosis-export-card">
+            <div className="diagnosis-subhead">
+              <b>诊断三件套</b>
+              <small>{report.exports.status}</small>
+            </div>
+            <div className="diagnosis-export-links">
+              {report.exports.pdf ? (
+                <a href={diagnosisMediaUrl(snapshot.manifest.id, report.exports.pdf, true)}>PDF</a>
+              ) : null}
+              {report.exports.pptx ? (
+                <a href={diagnosisMediaUrl(snapshot.manifest.id, report.exports.pptx, true)}>PPT</a>
+              ) : null}
+              {report.exports.mp3 ? (
+                <a href={diagnosisMediaUrl(snapshot.manifest.id, report.exports.mp3, true)}>MP3</a>
+              ) : null}
+            </div>
+            {report.exports.errors.length ? (
+              <div className="diagnosis-export-errors">
+                {report.exports.errors.slice(0, 3).map((message) => (
+                  <small key={message}>{message}</small>
+                ))}
+              </div>
+            ) : null}
+            <button className="ghost tiny" disabled={Boolean(busy)} onClick={() => regenerate()}>
+              重新导出三件套
+            </button>
+            <small>三种导出使用同一份 report.json：同一时间点、同一问题、同一修改动作。</small>
+          </div>
+          <div className="diagnosis-agent-status">
+            <span className={`chip ${report.agent.status === 'used' ? 'good' : 'muted'}`}>
+              {report.agent.status}
+            </span>
+            <small>
+              {report.agent.status === 'used'
+                ? `语义判断：${report.agent.model ?? 'agent'}`
+                : report.agent.error ?? '未配置模型时仅输出可测规则诊断'}
+            </small>
+          </div>
+          <div className="diagnosis-agent-status">
+            <span
+              className={`chip ${
+                report.analyzer.asrStatus === 'pass'
+                  ? 'good'
+                  : report.analyzer.asrStatus === 'fail'
+                    ? 'bad'
+                    : 'muted'
+              }`}
+            >
+              口播 ASR
+            </span>
+            <small>
+              {report.analyzer.asrStatus === 'pass'
+                ? `已转写：${report.analyzer.asr}`
+                : report.analyzer.asrError ?? '未检测到可转写音轨；声音电平仍已分析。'}
+            </small>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function DiagnosisWorkbench({
+  snapshot,
+  diagnosis,
+  error,
+}: {
+  snapshot: Snapshot;
+  diagnosis: DiagnosisState | null;
+  error: string;
+}) {
+  const videoRef = React.useRef<HTMLVideoElement>(null);
+  const [dimension, setDimension] = React.useState<'all' | DiagnosisIssue['dimension']>('all');
+  const [selectedIssueId, setSelectedIssueId] = React.useState('');
+  const source = diagnosis?.source ?? null;
+  const report = diagnosis?.report ?? null;
+  const issues = report?.issues ?? [];
+  const filtered =
+    dimension === 'all' ? issues : issues.filter((issue) => issue.dimension === dimension);
+  React.useEffect(() => {
+    if (!issues.length) {
+      setSelectedIssueId('');
+      return;
+    }
+    if (!issues.some((issue) => issue.id === selectedIssueId)) {
+      setSelectedIssueId(issues[0]!.id);
+    }
+  }, [report?.generatedAt]);
+  const seek = (time: number) => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.currentTime = Math.max(0, Math.min(video.duration || report?.source.duration || time, time));
+    void video.play().catch(() => undefined);
+  };
+  if (!source) {
+    return (
+      <div className="diagnosis-workbench diagnosis-empty">
+        <div className="diagnosis-empty-hero">
+          <span className="eyebrow">SHORT FILM DIAGNOSIS</span>
+          <h2>每一秒，改哪里，怎么改。</h2>
+          <p>
+            上传一条短片，系统会按镜头、结构、节奏、声音、情绪和文案定位问题，
+            给出时间点、具体动作和验收标准，并先告诉你第一轮该改哪三处。
+          </p>
+          <div className="diagnosis-empty-grid">
+            <span><b>01</b> 真实镜头证据</span>
+            <span><b>02</b> 第一轮三处</span>
+            <span><b>03</b> PDF / PPT / MP3</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="diagnosis-workbench">
+      {error ? <div className="runtime-error">{error}</div> : null}
+      <div className="diagnosis-workbench-head">
+        <div>
+          <span className="section-label">SHORT FILM DIAGNOSIS</span>
+          <h2>{source.originalName}</h2>
+          <small>
+            {source.width}×{source.height} · {source.fps.toFixed(1)}fps · {source.duration.toFixed(1)}s ·{' '}
+            {source.aspect} · {source.hasAudio ? '有音轨' : '无音轨'}
+          </small>
+        </div>
+        {report ? (
+          <div className="diagnosis-head-score">
+            <b>{report.overall.score}</b>
+            <span>{report.overall.verdict}</span>
+          </div>
+        ) : (
+          <span className="chip warn">等待诊断</span>
+        )}
+      </div>
+      <div className="diagnosis-video-card">
+        <video
+          ref={videoRef}
+          src={diagnosisMediaUrl(snapshot.manifest.id, source.file)}
+          controls
+          preload="metadata"
+          playsInline
+          poster={
+            report?.shots[0]?.keyframes[1]
+              ? diagnosisMediaUrl(snapshot.manifest.id, report.shots[0].keyframes[1].file)
+              : undefined
+          }
+        />
+        {report ? (
+          <>
+            <div className="diagnosis-timeline" aria-label="诊断时间线">
+              <div className="diagnosis-timeline-shots">
+                {report.shots.map((shot) => (
+                  <span key={shot.id} style={{ flex: shot.duration }} title={`镜头 ${shot.index + 1}`} />
+                ))}
+              </div>
+              {report.issues.map((issue) => (
+                <button
+                  key={issue.id}
+                  className={`diagnosis-timeline-dot ${issue.severity}`}
+                  style={{ left: `${Math.min(99.5, (issue.start / Math.max(0.1, report.source.duration)) * 100)}%` }}
+                  title={`${fmtTime(issue.start)} ${issue.title}`}
+                  onClick={() => {
+                    setSelectedIssueId(issue.id);
+                    seek(issue.start);
+                  }}
+                />
+              ))}
+            </div>
+            <div className="diagnosis-video-legend">
+              <span><i className="critical" /> 必须重做</span>
+              <span><i className="major" /> 第一轮修</span>
+              <span><i className="minor" /> 打磨项</span>
+              <span className="diagnosis-legend-note">点时间线圆点跳到对应问题</span>
+            </div>
+            <div className="diagnosis-agent-status">
+              <span
+                className={`chip ${
+                  report.analyzer.asrStatus === 'pass'
+                    ? 'good'
+                    : report.analyzer.asrStatus === 'fail'
+                      ? 'bad'
+                      : 'muted'
+                }`}
+              >
+                口播转写 {report.analyzer.asrStatus === 'pass' ? '已复核' : report.analyzer.asrStatus === 'fail' ? '未完成' : '未运行'}
+              </span>
+              <small>
+                {report.analyzer.asrStatus === 'pass'
+                  ? report.transcript
+                    ? `识别 ${report.transcript.segments} 段；语速问题已纳入诊断。`
+                    : '转写完成；语速问题已纳入诊断。'
+                  : report.analyzer.asrError ?? '没有音轨；镜头、节奏、画面和结构诊断不受影响。'}
+              </small>
+            </div>
+          </>
+        ) : null}
+      </div>
+      {report ? (
+        <>
+          <div className="diagnosis-summary-grid">
+            <section className="diagnosis-summary-card">
+              <div className="diagnosis-subhead">
+                <b>第一轮先改三处</b>
+                <small>ROUND 1 / TOP 3</small>
+              </div>
+              {report.firstThree
+                .map((id) => report.issues.find((issue) => issue.id === id))
+                .filter((issue): issue is DiagnosisIssue => Boolean(issue))
+                .map((issue, index) => (
+                  <button
+                    key={issue.id}
+                    className="diagnosis-first-card"
+                    onClick={() => {
+                      setSelectedIssueId(issue.id);
+                      seek(issue.start);
+                    }}
+                  >
+                    <span>0{index + 1}</span>
+                    <div>
+                      <b>{issue.title}</b>
+                      <small>{diagnosisIssueLabel(report, issue)}</small>
+                      <p>{issue.fix}</p>
+                    </div>
+                  </button>
+                ))}
+            </section>
+            <section className="diagnosis-summary-card">
+              <div className="diagnosis-subhead">
+                <b>执行顺序</b>
+                <small>EXECUTION</small>
+              </div>
+              {report.executionPlan.map((round) => (
+                <div className="diagnosis-round" key={round.round}>
+                  <span>ROUND {round.round}</span>
+                  <b>{round.title}</b>
+                  <p>{round.action}</p>
+                  <small>{round.acceptance}</small>
+                </div>
+              ))}
+            </section>
+          </div>
+          <div className="diagnosis-issue-section">
+            <div className="diagnosis-issue-toolbar">
+              <div>
+                <span className="section-label">FINDINGS</span>
+                <b>{filtered.length} 个可执行问题</b>
+              </div>
+              <div className="diagnosis-filter-row">
+                <button className={dimension === 'all' ? 'active' : ''} onClick={() => setDimension('all')}>
+                  全部 {issues.length}
+                </button>
+                {(['structure', 'rhythm', 'sound', 'shot', 'visual', 'copy', 'emotion'] as const)
+                  .filter((item) => issues.some((issue) => issue.dimension === item))
+                  .map((item) => (
+                    <button
+                      key={item}
+                      className={dimension === item ? 'active' : ''}
+                      onClick={() => setDimension(item)}
+                    >
+                      {DIAGNOSIS_DIMENSION_LABEL[item]} {issues.filter((issue) => issue.dimension === item).length}
+                    </button>
+                  ))}
+              </div>
+            </div>
+            <div className="diagnosis-issue-grid">
+              {filtered.map((issue) => {
+                const keyframe = diagnosisIssueImage(report, issue);
+                return (
+                  <article
+                    key={issue.id}
+                    className={`diagnosis-issue-card ${issue.severity} ${selectedIssueId === issue.id ? 'selected' : ''}`}
+                    onClick={() => {
+                      setSelectedIssueId(issue.id);
+                      seek(issue.start);
+                    }}
+                  >
+                    <div className="diagnosis-issue-media">
+                      {keyframe ? (
+                        <img
+                          src={diagnosisMediaUrl(snapshot.manifest.id, keyframe.file)}
+                          alt=""
+                          loading="lazy"
+                        />
+                      ) : null}
+                      <span className={`chip ${issue.severity === 'critical' ? 'bad' : issue.severity === 'major' ? 'warn' : 'muted'}`}>
+                        {DIAGNOSIS_SEVERITY_LABEL[issue.severity]}
+                      </span>
+                    </div>
+                    <div className="diagnosis-issue-body">
+                      <div className="diagnosis-issue-meta">
+                        <span>#{issue.rank}</span>
+                        <b>{diagnosisIssueLabel(report, issue)}</b>
+                        <small>{DIAGNOSIS_DIMENSION_LABEL[issue.dimension]} · {issue.source === 'agent' ? 'AI' : 'RULE'}</small>
+                      </div>
+                      <h3>{issue.title}</h3>
+                      <div className="diagnosis-issue-block">
+                        <small>我看到</small>
+                        <p>{issue.evidence}</p>
+                      </div>
+                      <div className="diagnosis-issue-block">
+                        <small>怎么改</small>
+                        <p className="diagnosis-fix">{issue.fix}</p>
+                      </div>
+                      <div className="diagnosis-issue-acceptance">
+                        <small>验收</small>
+                        <p>{issue.acceptance}</p>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+          <div className="diagnosis-evidence-card">
+            <div className="diagnosis-subhead">
+              <b>诊断联系表</b>
+              <a
+                href={diagnosisMediaUrl(snapshot.manifest.id, report.evidence.contactSheet)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                打开原图
+              </a>
+            </div>
+            <img
+              src={diagnosisMediaUrl(snapshot.manifest.id, report.evidence.contactSheet)}
+              alt="诊断联系表"
+            />
+            <small>
+              导出状态：{report.exports.status} · 生成于 {new Date(report.generatedAt).toLocaleString()}
+            </small>
+          </div>
+        </>
+      ) : (
+        <div className="diagnosis-waiting-card">
+          <b>视频已上传，等待诊断。</b>
+          <small>在右侧点击“开始诊断”。分析会依次跑镜头、画面、声音和文案。</small>
+        </div>
+      )}
     </div>
   );
 }
