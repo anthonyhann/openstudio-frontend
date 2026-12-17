@@ -37,9 +37,9 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.2",
     "@vitejs/plugin-react": "^5.1.0",
-    "electron": "^44.4.0",
+    "electron": "^44.12.2",
     "openapi-typescript": "^7.13.0",
-    "playwright-core": "^1.65.2",
+    "playwright-core": "^1.66.0",
     "typescript": "^5.9.3",
     "vite": "^7.2.2"
   }
